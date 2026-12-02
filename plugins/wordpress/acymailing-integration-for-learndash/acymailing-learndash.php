@@ -5,7 +5,7 @@
  * Author: AcyMailing Newsletter Team
  * Author URI: https://www.acymailing.com
  * License: GPLv3
- * Version: 2.5
+ * Version: 2.6
  * Requires at least: 5.0
  * Requires PHP: 7.4
  * Requires Plugins: acymailing

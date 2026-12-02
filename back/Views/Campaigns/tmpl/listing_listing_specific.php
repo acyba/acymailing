@@ -121,7 +121,7 @@
                                     acym_translation('ACYM_SENDING_DATE').' : '.acym_date($campaign->sending_date, acym_getDateTimeFormat('ACYM_DATE_FORMAT_LC3'))
                                 );
                             } elseif ($data['statusAuto'] === $campaign->sending_type) {
-                                $numberCampaignsGenerated = empty($campaign->sending_params['number_generated']) ? '0' : $campaign->sending_params['number_generated'];
+                                $numberCampaignsGenerated = intval($campaign->sending_params['number_generated'] ?? 0);
                                 echo acym_escapeHtml(acym_translationSprintf('ACYM_X_CAMPAIGN_GENERATED', $numberCampaignsGenerated));
                             }
                             ?>
@@ -168,7 +168,7 @@
 					<div class="large-1 hide-for-small-only hide-for-medium-only cell text-center">
                         <?php
                         if (($campaign->sent || $data['campaign_type'] == 'campaigns_auto') && !empty($campaign->subscribers) && isset($campaign->open)) {
-                            echo acym_escapeHtml($campaign->open).'%';
+                            echo acym_escapeHtml($campaign->open).$campaign->statsUnit;
                         } else {
                             echo '-';
                         }
@@ -177,7 +177,7 @@
 					<div class="large-1 hide-for-small-only hide-for-medium-only cell text-center">
                         <?php
                         if (($campaign->sent || $data['campaign_type'] == 'campaigns_auto') && !empty($campaign->subscribers) && isset($campaign->click)) {
-                            echo acym_escapeHtml($campaign->click).'%';
+                            echo acym_escapeHtml($campaign->click).$campaign->statsUnit;
                         } else {
                             echo '-';
                         }

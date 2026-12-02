@@ -446,7 +446,7 @@ class AcymPlugin extends AcymObject
             echo '<div 
                     class="'.acym_escape($class).'" 
                     data-id="'.acym_escape($row->{$options['id']}).'" 
-                    onclick="applyContent'.acym_escape($this->name).'(\''.acym_escape($row->{$options['id']}).'\', this);">';
+                    onclick="applyContent'.acym_escape($this->name).'('.acym_escape(json_encode((string)$row->{$options['id']})).', this);">';
 
             foreach ($options['header'] as $column => $oneColumn) {
                 $value = $row->$column;

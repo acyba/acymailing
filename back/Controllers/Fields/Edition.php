@@ -3,6 +3,7 @@
 namespace AcyMailing\Controllers\Fields;
 
 use AcyMailing\Classes\FieldClass;
+use AcyMailing\Helpers\SecurityHelper;
 use AcyMailing\Types\OperatorType;
 
 trait Edition
@@ -110,6 +111,9 @@ trait Edition
 
     public function ajaxGetTables(): void
     {
+        acym_checkToken();
+        $this->blockDatabaseFieldAjax();
+
         $database = acym_getVar('string', 'database');
         $allTables = acym_loadResultArray('SHOW TABLES FROM `'.acym_secureDBColumn($database).'`');
 
@@ -118,6 +122,9 @@ trait Edition
 
     public function ajaxGetColumns(): void
     {
+        acym_checkToken();
+        $this->blockDatabaseFieldAjax();
+
         $table = acym_getVar('string', 'table');
         $database = acym_getVar('string', 'database');
 
@@ -125,6 +132,13 @@ trait Edition
         array_unshift($columns, 'ACYM_CHOOSE_COLUMN');
 
         acym_sendAjaxResponse('', ['columns' => $columns]);
+    }
+
+    private function blockDatabaseFieldAjax(): void
+    {
+        if (!acym_hasAdminPermissions()) {
+            acym_sendAjaxResponse(acym_translation('ACYM_ACCESS_DENIED'), [], false);
+        }
     }
 
     public function apply(): void
@@ -159,8 +173,19 @@ trait Edition
         $fieldClass = new FieldClass();
         $languageFieldId = $fieldClass->getLanguageFieldId();
         $field = acym_getVar('array', 'field');
-        $fieldDB = json_encode(acym_getVar('array', 'fieldDB'));
+        // The custom text is HTML by design, the input filter would strip it on WordPress. It is filtered below for non admin users
+        $rawField = acym_getVar('array', 'field', [], 'REQUEST', ACYM_ALLOWRAW);
+        if (isset($rawField['option']['custom_text'])) {
+            $field['option']['custom_text'] = $rawField['option']['custom_text'];
+        }
         $fieldId = acym_getVar('int', 'fieldId');
+        if (acym_hasAdminPermissions()) {
+            $fieldDB = json_encode(acym_getVar('array', 'fieldDB'));
+        } else {
+            $currentField = empty($fieldId) ? null : $fieldClass->getOneById($fieldId);
+            $currentOption = empty($currentField->option) ? null : json_decode($currentField->option);
+            $fieldDB = $currentOption->fieldDB ?? '{}';
+        }
         if (in_array($fieldId, [2, $languageFieldId])) {
             $field['required'] = 1;
         }
@@ -195,14 +220,28 @@ trait Edition
             }
         }
 
-        $field['name'] = acym_escapeHtmlWithAllowedTags(
-            $field['name'],
-            [
-                'i' => [],
-                'b' => [],
-                'strong' => [],
-            ]
-        );
+        $allowedNameTags = [
+            'i' => [],
+            'b' => [],
+            'strong' => [],
+        ];
+        $field['name'] = acym_escapeHtmlWithAllowedTags($field['name'], $allowedNameTags);
+
+        if (!empty($field['translation']) && is_string($field['translation'])) {
+            $translations = json_decode($field['translation'], true);
+            if (is_array($translations)) {
+                foreach ($translations as $languageCode => $translation) {
+                    if (is_array($translation) && isset($translation['name'])) {
+                        $translations[$languageCode]['name'] = acym_escapeHtmlWithAllowedTags((string)$translation['name'], $allowedNameTags);
+                    }
+                }
+                $field['translation'] = json_encode($translations);
+            }
+        }
+        if ($field['type'] === 'custom_text' && isset($field['option']['custom_text']) && !acym_hasAdminPermissions()) {
+            $field['option']['custom_text'] = acym_escapeHtmlWithAllowedTags((string)$field['option']['custom_text'], SecurityHelper::ALLOWED_HTML_CUSTOM_TEXT);
+        }
+
         $field['namekey'] = empty($field['namekey']) ? $fieldClass->generateNamekey($field['name']) : $field['namekey'];
         $field['option']['format'] = $field['type'] === 'date' && empty($field['option']['format']) ? '%d%m%y' : strtolower($field['option']['format']);
         $field['option']['rows'] = ($field['type'] == 'textarea' && empty($field['option']['rows'])) ? '5' : $field['option']['rows'];

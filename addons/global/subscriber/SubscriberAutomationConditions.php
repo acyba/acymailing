@@ -16,7 +16,7 @@ trait SubscriberAutomationConditions
     {
         $userClass = new UserClass();
         $fields = $userClass->getAllColumnsUserAndCustomField();
-        unset($fields['automation']);
+        unset($fields['automation'], $fields['key']);
 
         $operator = new OperatorType();
         ?>
@@ -110,6 +110,12 @@ trait SubscriberAutomationConditions
 
     private function processAcyField(&$query, &$options, $num)
     {
+        if (in_array($options['field'], ['key', 'automation'])) {
+            $query->where[] = '1 = 0';
+
+            return 0;
+        }
+
         $usersColumns = acym_getColumns('user');
 
         if (!in_array($options['field'], $usersColumns)) {
@@ -156,8 +162,8 @@ trait SubscriberAutomationConditions
             $automation = acym_translationSprintf(
                 $key,
                 $automation['acy_field']['field'],
-                $automation['acy_field']['operator'],
-                $automation['acy_field']['value']
+                acym_escapeHtml((string)$automation['acy_field']['operator']),
+                acym_escapeHtml((string)$automation['acy_field']['value'])
             );
         } elseif (!empty($automation['random'])) {
             $automation = acym_translationSprintf(

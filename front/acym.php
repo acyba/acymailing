@@ -28,6 +28,12 @@ if (version_compare(PHP_VERSION, '7.4.0', '<')) {
         }
     }
 
+    if (!empty(acym_getVar('int', 'nocache', 0)) && empty(acym_getVar('cmd', 'ctrl', ''))) {
+        acym_redirect(acym_rootURI());
+
+        return;
+    }
+
     $ctrl = acym_getVar('cmd', 'ctrl', acym_getVar('cmd', 'view', ''));
     if (empty($ctrl)) {
         acym_raiseError(404, acym_translation('ACYM_PAGE_NOT_FOUND'));

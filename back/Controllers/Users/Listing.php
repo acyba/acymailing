@@ -255,6 +255,8 @@ trait Listing
 
         $userClass = new UserClass();
         $userClass->onlyManageableUsers($selectedUserIds);
+        $listClass = new ListClass();
+        $listClass->onlyManageableLists($listsSelected);
         $userClass->subscribe($selectedUserIds, $listsSelected);
 
         $this->listing();

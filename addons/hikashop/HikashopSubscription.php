@@ -1,6 +1,7 @@
 <?php
 
 use AcyMailing\Classes\UserClass;
+use AcyMailing\Helpers\RegacyHelper;
 
 trait HikashopSubscription
 {
@@ -172,15 +173,22 @@ trait HikashopSubscription
     public function onAfterHikashopUserCreate($formData, $listData, $element)
     {
         $config = acym_config();
-        $autoLists = explode(',', $config->get('hikashop_autolists', ''));
-        $listsToSubscribe = array_merge($listData, $autoLists);
         if (!$config->get('hikashop_sub', 0) || acym_isAdmin()) return;
+
+        $autoLists = explode(',', $config->get('hikashop_autolists', ''));
+        acym_arrayToInteger($autoLists);
+        acym_arrayToInteger($listData);
+        $regacyHelper = new RegacyHelper();
+        $listData = array_intersect($listData, $regacyHelper->getDisplayableLists('hikashop'));
+        $listsToSubscribe = array_filter(array_unique(array_merge($listData, $autoLists)));
         if (empty($element->user_email) || empty($listsToSubscribe)) return;
 
         // Get existing AcyMailing user or create one
         $userClass = new UserClass();
 
         $user = $userClass->getOneByEmail($element->user_email);
+        if (!empty($user) && !$userClass->canChangeSubscriptions(null, $element->user_email)) return;
+
         if (empty($user)) {
             $user = new stdClass();
             $user->email = $element->user_email;

@@ -33,6 +33,14 @@ const acym_helper = {
         str = str.replace(/"/g, '&quot;');
         return str;
     },
+    escapeHtml: function (str) {
+        return String(str === undefined || str === null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    },
     parseJson: function (json, defaultValue) {
         if (typeof json === 'object' || typeof json === 'undefined') {
             return json;

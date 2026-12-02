@@ -190,7 +190,7 @@ const acym_editorWysidFontStyle = {
         jQuery('#acym__wysid__right__toolbar__settings__stylesheet__apply').off('click').on('click', function () {
             let css = jQuery('#acym__wysid__right__toolbar__settings__stylesheet__textarea').val();
             jQuery('.acym__wysid__hidden__save__stylesheet').val(css);
-            jQuery('#acym__wysid__edit').append('<style id="acym__wysid__custom__style">' + acym_helperEditorWysid.parseTextToCss(css) + '</style>');
+            jQuery('#acym__wysid__edit').append(jQuery('<style id="acym__wysid__custom__style">').text(acym_helperEditorWysid.parseTextToCss(css)));
             jQuery('#acym__wysid__right__toolbar__settings__stylesheet__modal .close-button').trigger('click');
         });
     },

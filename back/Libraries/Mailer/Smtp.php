@@ -633,6 +633,8 @@ class Smtp
                 }
                 $oauth = $OAuth->getOauth64();
                 if (empty($oauth)) {
+                    $this->setError(acym_translation('ACYM_OAUTH_NO_ACCESS_TOKEN'));
+
                     return false;
                 }
 

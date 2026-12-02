@@ -103,10 +103,10 @@
 							</div>
 							<div class="auto cell acym__listing__links_details__content">
 							<span data-acym-tooltip="<?php echo acym_escape(
-                                acym_translationSprintf(
+                                str_replace('&', '&amp;', acym_translationSprintf(
                                     'ACYM_MAIL_NAME_X',
-                                    $linkDetails->mail_name
-                                )
+                                    acym_escapeHtml($linkDetails->mail_name)
+                                ))
                             ); ?>"><?php echo acym_escapeHtml($linkDetails->mail_subject); ?></span>
 							</div>
 							<div class="large-2 medium-3 small-4 cell acym__listing__links_details__content text-center">

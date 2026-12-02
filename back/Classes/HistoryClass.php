@@ -95,13 +95,6 @@ class HistoryClass extends AcymClass
         );
     }
 
-    public function getAllUnsubReasons(): array
-    {
-        $query = 'SELECT `action`, `data`, `unsubscribe_reason` FROM #__acym_history WHERE `action` = "unsubscribed" AND `unsubscribe_reason` != ""';
-
-        return acym_loadObjectList($query);
-    }
-
     public function getAllMainLanguageUnsubReasons(): array
     {
         $allUnsubReasons = $this->config->get('unsub_survey', '{}');
@@ -109,11 +102,48 @@ class HistoryClass extends AcymClass
         return json_decode($allUnsubReasons, true);
     }
 
+    /**
+     * Count the unsubscribe reasons given by the users who left one specific list, from the most to the least frequent
+     */
+    public function getUnsubReasonsCountForList(int $listId): array
+    {
+        $rows = acym_loadObjectList(
+            'SELECT `data`, `unsubscribe_reason`, COUNT(*) AS number 
+            FROM #__acym_history 
+            WHERE `action` = "unsubscribed" 
+                AND `unsubscribe_reason` != "" 
+                AND `data` LIKE '.acym_escapeDB('%'.$listId.'%').' 
+            GROUP BY `data`, `unsubscribe_reason`'
+        );
+
+        $reasonsCount = [];
+        foreach ($rows as $oneRow) {
+            if (!$this->isUnsubscriptionFromList($oneRow->data, $listId)) continue;
+
+            $reason = $this->getUnsubscribeReasonText($oneRow->unsubscribe_reason);
+            $reasonsCount[$reason] = ($reasonsCount[$reason] ?? 0) + intval($oneRow->number);
+        }
+
+        arsort($reasonsCount);
+
+        return $reasonsCount;
+    }
+
+    /**
+     * The first line of the history data holds the list ids the user unsubscribed from, the next ones hold unrelated information
+     */
+    private function isUnsubscriptionFromList(string $data, int $listId): bool
+    {
+        preg_match_all('/\d+/', strtok($data, "\n"), $listIds);
+
+        return in_array($listId, array_map('intval', $listIds[0]), true);
+    }
+
     public function getUnsubscribeReasonText($index)
     {
         $surveyAnswers = json_decode($this->config->get('unsub_survey'), true);
         if (is_numeric($index)) {
-            $index = $index - 1;
+            $index = intval($index) - 1;
             $reason = $surveyAnswers[$index] ?? $index;
         } else {
             $reason = $index;

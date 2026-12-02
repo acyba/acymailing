@@ -5,6 +5,7 @@ namespace AcyMailing\Classes;
 use AcyMailing\Helpers\AutomationHelper;
 use AcyMailing\Helpers\MailerHelper;
 use AcyMailing\Helpers\PaginationHelper;
+use AcyMailing\Helpers\RegacyHelper;
 use AcyMailing\Core\AcymClass;
 
 class UserClass extends AcymClass
@@ -305,6 +306,7 @@ class UserClass extends AcymClass
         if (!empty($segmentClass) && !empty($segmentClass->filters)) {
             foreach ($segmentClass->filters as $or => $orValues) {
                 if (empty($orValues)) continue;
+                $or = intval($or);
                 $automationHelpers[$or] = new AutomationHelper();
                 foreach ($orValues as $and => $andValues) {
                     $and = intval($and);
@@ -829,26 +831,30 @@ class UserClass extends AcymClass
             return;
         }
 
-        $listClass = new ListClass();
-        $manageableLists = $listClass->getManageableLists();
-        if (empty($manageableLists)) {
+        acym_arrayToInteger($elements);
+        if (empty($elements)) {
             return;
         }
 
-        $currentUserId = acym_currentUserId();
-        acym_arrayToInteger($elements);
+        $currentSubscriber = $this->getOneByEmail(acym_currentUserEmail());
+        $currentSubscriberId = empty($currentSubscriber) ? 0 : (int)$currentSubscriber->id;
+        $selfManagement = !empty($currentSubscriberId) && in_array($currentSubscriberId, $elements);
 
-        $selfManagement = in_array($currentUserId, $elements);
+        $listClass = new ListClass();
+        $manageableLists = $listClass->getManageableLists();
+        if (empty($manageableLists)) {
+            $elements = [];
+        } else {
+            $elements = acym_loadResultArray(
+                'SELECT DISTINCT user_id
+                FROM #__acym_user_has_list
+                WHERE `list_id` IN ('.implode(',', $manageableLists).')
+                    AND `user_id` IN ('.implode(',', $elements).')'
+            );
+        }
 
-        $elements = acym_loadResultArray(
-            'SELECT DISTINCT user_id 
-            FROM #__acym_user_has_list 
-            WHERE `list_id` IN ('.implode(',', $manageableLists).') 
-                AND `user_id` IN ('.implode(',', $elements).')'
-        );
-
-        if ($selfManagement && !in_array($currentUserId, $elements)) {
-            $elements[] = $currentUserId;
+        if ($selfManagement && !in_array($currentSubscriberId, $elements)) {
+            $elements[] = $currentSubscriberId;
         }
     }
 
@@ -1037,7 +1043,7 @@ class UserClass extends AcymClass
             if ($this->triggers) {
                 $result = acym_trigger('onAcymBeforeUserCreate', [&$user]);
                 if (is_array($result) && in_array(false, $result)) {
-                    $acycheckerError = acym_getVar('string', 'acychecker_error');
+                    $acycheckerError = acym_escapeHtml(acym_getVar('string', 'acychecker_error', ''));
                     if (!empty($acycheckerError)) {
                         if ($ajax) {
                             $this->errors[] = $acycheckerError;
@@ -1253,16 +1259,32 @@ class UserClass extends AcymClass
             $this->newUser ? 'acy_notification_create' : 'acy_notification_profile'
         );
 
-        if (!$this->newUser && !empty($unsubLists)) {
-            if ($this->isIdentifiedAs($connectedUser, $user->email)) {
-                $this->unsubscribe([$id], $unsubLists);
-            } else {
-                $this->requireId = true;
-                $this->sendIdentification($id);
-            }
+        if (!$this->newUser) {
+            $this->unsubscribeIfIdentified($id, $user->email, $connectedUser, $unsubLists);
         }
 
         return true;
+    }
+
+    public function canChangeSubscriptions(?object $identifiedUser, string $email): bool
+    {
+        return $this->allowModif || $this->config->get('allow_modif', 'data') !== 'none' || $this->isIdentifiedAs($identifiedUser, $email);
+    }
+
+    public function unsubscribeIfIdentified(int $userId, string $email, ?object $identifiedUser, array $lists): void
+    {
+        if (empty($lists)) {
+            return;
+        }
+
+        if ($this->isIdentifiedAs($identifiedUser, $email)) {
+            $this->unsubscribe([$userId], $lists);
+
+            return;
+        }
+
+        $this->requireId = true;
+        $this->sendIdentification($userId);
     }
 
     public function sendConfirmation(int $userID): void
@@ -1588,14 +1610,10 @@ class UserClass extends AcymClass
         }
 
         $acyUser = $this->getOneByEmail($cmsUser->email);
-        // If an Acy user with the same email address already exists
         if (!empty($acyUser)) {
-            // And wasn't linked to the site account, link it
-            if (empty($cmsUser->id)) {
-                $cmsUser->id = $acyUser->id;
-            } elseif ($cmsUser->id != $acyUser->id) {
-                // And has a different id, delete it
-                $this->delete([$acyUser->id]);
+            // A site account doesn't prove the user owns the email address if there is no email confirmation
+            if (($cmsUser->id ?? 0) != $acyUser->id) {
+                return;
             }
         } else {
             $cmsUser->source = $source;
@@ -1629,12 +1647,17 @@ class UserClass extends AcymClass
         $allLists = $listsClass->getAll();
 
         // The user can select some lists on the registration form
+        $regacyHelper = new RegacyHelper();
+        $displayableLists = $regacyHelper->getDisplayableLists('regacy');
+
         $visibleLists = acym_getVar('string', 'regacy_visible_lists', '');
         $visibleLists = explode(',', $visibleLists);
         acym_arrayToInteger($visibleLists);
+        $visibleLists = array_intersect($visibleLists, $displayableLists);
 
         $visibleListsChecked = acym_getVar('array', 'regacy_visible_lists_checked', []);
         acym_arrayToInteger($visibleListsChecked);
+        $visibleListsChecked = array_intersect($visibleListsChecked, $displayableLists);
 
 
         // Handle the unsubscription
@@ -1889,7 +1912,10 @@ class UserClass extends AcymClass
         }
 
         $conditions = [];
+        $userColumns = acym_getColumns('user');
         foreach ($filters as $column => $filter) {
+            if (!in_array($column, $userColumns, true)) continue;
+
             if (in_array($column, ['id', 'cms_id', 'active', 'confirmed', 'tracking'])) {
                 $conditions[] = acym_secureDBColumn($column).' = '.intval($filter);
             } else {

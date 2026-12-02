@@ -28,7 +28,30 @@ class plgAcymSendingmethodlist extends AcymPlugin
         $sendingMethods = $this->getSendingMethodsConfig();
         $data['isSml'] = true;
 
+        if (acym_hasAdminPermissions()) {
+            include 'configurationTab.php';
+
+            return;
+        }
+
+        ob_start();
         include 'configurationTab.php';
+        echo $this->removeMainSendingCredentials(ob_get_clean());
+    }
+
+    private function removeMainSendingCredentials(string $html): string
+    {
+        return preg_replace_callback(
+            '#<input\b[^>]*\bname="config\[[^"]*\]"[^>]*>#i',
+            function ($input) {
+                if (preg_match('#\btype="(checkbox|radio|hidden)"#i', $input[0])) {
+                    return $input[0];
+                }
+
+                return preg_replace('#\bvalue="[^"]*"#i', 'value=""', $input[0]);
+            },
+            $html
+        );
     }
 
     /**
@@ -39,6 +62,10 @@ class plgAcymSendingmethodlist extends AcymPlugin
     public function onConfigurationAddSml(): void
     {
         acym_checkToken();
+
+        if (!acym_isAllowed('configuration')) {
+            return;
+        }
 
         $formData = acym_getVar('array', 'sml', []);
 
@@ -61,6 +88,10 @@ class plgAcymSendingmethodlist extends AcymPlugin
     public function onConfigurationDeleteSml(): void
     {
         acym_checkToken();
+
+        if (!acym_isAllowed('configuration')) {
+            return;
+        }
 
         $formData = acym_getVar('array', 'sml', []);
 

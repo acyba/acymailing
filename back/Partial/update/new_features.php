@@ -2,7 +2,7 @@
 // context verification
 ?>
 <script type="text/javascript">
-    window.acymailingSplash = <?php echo json_encode($data['splashJson']); ?>;
+    window.acymailingSplash = <?php echo json_encode($data['splashJson'], JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 </script>
 
 <div id="acym__splashscreen" class="cell grid-x ">

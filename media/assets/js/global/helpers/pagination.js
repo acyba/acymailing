@@ -6,12 +6,12 @@ const acym_helperPagination = {
         });
 
         jQuery('.acym__lists__filter__tags').off('change').on('change', function () {
-            jQuery('#select2-lists_tag-container').html(jQuery(this).find('option:selected').text());
+            jQuery('#select2-lists_tag-container').text(jQuery(this).find('option:selected').text());
             jQuery('#acym_pagination').val(1);
         });
 
         jQuery('.acym__templates__filter__tags').off('change').on('change', function () {
-            jQuery('#select2-mails_tag-container').html(jQuery(this).find('option:selected').text());
+            jQuery('#select2-mails_tag-container').text(jQuery(this).find('option:selected').text());
             jQuery('#acym_pagination').val(1);
         });
 
@@ -21,7 +21,7 @@ const acym_helperPagination = {
         });
 
         jQuery('.acym__campaigns__filter__tags').off('change').on('change', function () {
-            jQuery('#select2-campaigns_tag-container').html(jQuery(this).find('option:selected').text());
+            jQuery('#select2-campaigns_tag-container').text(jQuery(this).find('option:selected').text());
             jQuery('#acym_pagination').val(1);
         });
 

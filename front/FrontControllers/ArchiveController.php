@@ -57,8 +57,8 @@ class ArchiveController extends AcymController
         }
 
         acym_addMetadata('og:url', acym_frontendLink('archive&task=view&id='.$mailId));
-        acym_addMetadata('og:title', $oneMail->subject);
-        acym_setPageTitle($oneMail->subject);
+        acym_addMetadata('og:title', $oneMail->subject ?? '');
+        acym_setPageTitle($oneMail->subject ?? '');
 
         // Replace the user Dtexts for the preview if the key/userid here
         $userKeys = acym_getVar('string', 'userid', 0);

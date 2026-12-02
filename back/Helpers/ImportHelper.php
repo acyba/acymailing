@@ -8,6 +8,8 @@ use AcyMailing\Core\AcymObject;
 
 class ImportHelper extends AcymObject
 {
+    public const FRONT_ALLOWED_COLUMNS = ['email', 'name', 'language'];
+
     //Handle messages to say that X users have been subscribed to list Y
     private array $subscribedUsers = [];
     private array $importUserInLists = [];
@@ -15,6 +17,7 @@ class ImportHelper extends AcymObject
     private array $columns = [];
     private int $totalTry = 0;
     private int $totalValid = 0;
+    private int $totalNotManaged = 0;
     private int $separatorsToRemove = 0;
     private bool $forceConfirm = false;
     private bool $generateName = true;
@@ -50,7 +53,7 @@ class ImportHelper extends AcymObject
         $extension = strtolower(acym_fileGetExt($importFile['name']));
 
         if (!preg_match('#^(csv)$#Ui', $extension) || acym_isForbiddenFileExtension($importFile['name'])) {
-            acym_enqueueMessage(acym_translationSprintf('ACYM_ACCEPTED_TYPE', acym_escapeHtml($extension), $this->config->get('allowed_files')), 'error');
+            acym_enqueueMessage(acym_translationSprintf('ACYM_ACCEPTED_TYPE', preg_replace('/[^a-z0-9]/i', '', $extension), $this->config->get('allowed_files')), 'error');
 
             return false;
         }
@@ -532,18 +535,20 @@ class ImportHelper extends AcymObject
     {
         $filename = strtolower(acym_getVar('cmd', 'acym_import_filename'));
         $extension = '.'.acym_fileGetExt($filename);
-        $this->forceConfirm = acym_getVar('bool', 'import_confirmed_generic', true);
+        $this->forceConfirm = acym_isAdmin() && acym_getVar('bool', 'import_confirmed_generic', true);
         $this->generateName = acym_getVar('bool', 'import_generate_generic', true);
         $this->overwrite = acym_getVar('bool', 'import_overwrite_generic', true);
 
         // Remember user's choices
-        $this->config->saveConfig(
-            [
-                'import_confirmed' => $this->forceConfirm,
-                'import_generate' => $this->generateName,
-                'import_overwrite' => $this->overwrite,
-            ]
-        );
+        if (acym_isAdmin()) {
+            $this->config->saveConfig(
+                [
+                    'import_confirmed' => $this->forceConfirm,
+                    'import_generate' => $this->generateName,
+                    'import_overwrite' => $this->overwrite,
+                ]
+            );
+        }
 
         $filename = str_replace(['.', ' '], '_', substr($filename, 0, strpos($filename, $extension))).$extension;
         $uploadPath = ACYM_MEDIA.'import'.DS.$filename;
@@ -626,6 +631,7 @@ class ImportHelper extends AcymObject
         }
 
         if (!empty($listsId)) {
+            $listClass->onlyManageableLists($listsId);
             foreach ($listsId as $id) {
                 $lists[$id] = 1;
             }
@@ -675,7 +681,9 @@ class ImportHelper extends AcymObject
         if ('wordpress' === ACYM_CMS) {
             $folderPath = acym_cleanPath(WP_PLUGIN_DIR.DS.ACYM_COMPONENT.DS.'media'.DS.'import').DS;
         }
-        if (!is_dir($folderPath)) {
+        if (is_dir($folderPath)) {
+            acym_secureDir($folderPath);
+        } else {
             acym_createDir($folderPath, true, true);
         }
 
@@ -1013,7 +1021,7 @@ class ImportHelper extends AcymObject
                         '#\.[^.]*$#',
                         '',
                         $filename
-                    ).'&'.acym_noTemplate().'" >'.acym_translation('ACYM_DOWNLOAD_IMPORT_ERRORS').'</a>',
+                    ).'&'.acym_noTemplate().'&'.acym_getFormToken().'" >'.acym_translation('ACYM_DOWNLOAD_IMPORT_ERRORS').'</a>',
                     'notice'
                 );
             }
@@ -1038,10 +1046,14 @@ class ImportHelper extends AcymObject
             $this->totalTry,
             $totalInserted,
             $this->totalTry - $this->totalValid,
-            $this->totalValid - $totalInserted,
+            $this->totalValid - $this->totalNotManaged - $totalInserted,
             $maybeUpdated
         );
         acym_enqueueMessage($reportMsg, 'info');
+
+        if (!empty($this->totalNotManaged)) {
+            acym_enqueueMessage(acym_translationSprintf('ACYM_IMPORT_IGNORED_NOT_MANAGED', $this->totalNotManaged), 'warning');
+        }
 
         $this->insertSubscriptionHistory();
 
@@ -1051,6 +1063,10 @@ class ImportHelper extends AcymObject
 
     private function insertUsers(array $users, int $timestamp): void
     {
+        if (!acym_isAdmin()) {
+            $users = $this->removeNotManageableUsers($users);
+        }
+
         if (empty($users)) {
             return;
         }
@@ -1086,7 +1102,7 @@ class ImportHelper extends AcymObject
             foreach ($oneUser as $map => $oneValue) {
                 if ($map === 'customfields') continue;
 
-                $oneValue = htmlspecialchars_decode($oneValue, ENT_QUOTES);
+                $oneValue = acym_stripTags(htmlspecialchars_decode((string)$oneValue, ENT_QUOTES));
 
                 if ($map === 'id') {
                     $oneValue = intval($oneValue);
@@ -1137,7 +1153,7 @@ class ImportHelper extends AcymObject
                 if (empty($customFieldsvalues[$one->email])) continue;
 
                 foreach ($customFieldsvalues[$one->email] as $fieldId => $value) {
-                    $value = htmlspecialchars_decode($value, ENT_QUOTES);
+                    $value = acym_stripTags(htmlspecialchars_decode((string)$value, ENT_QUOTES));
                     $insertValues[] = '('.intval($one->id).','.intval($fieldId).','.acym_escapeDB($value).')';
                 }
             }
@@ -1156,6 +1172,39 @@ class ImportHelper extends AcymObject
 
 
         $this->allUserIds = array_merge($this->allUserIds, array_keys($importedUsers));
+    }
+
+    private function removeNotManageableUsers(array $users): array
+    {
+        if (empty($users)) {
+            return $users;
+        }
+
+        $emails = array_map(fn($user) => acym_escapeDB($user->email), $users);
+        $existingUsers = acym_loadObjectList('SELECT id, email FROM #__acym_user WHERE email IN ('.implode(',', $emails).')');
+        if (empty($existingUsers)) {
+            return $users;
+        }
+
+        $manageableIds = array_column($existingUsers, 'id');
+        $userClass = new UserClass();
+        $userClass->onlyManageableUsers($manageableIds);
+
+        $notManagedEmails = [];
+        foreach ($existingUsers as $existingUser) {
+            if (!in_array($existingUser->id, $manageableIds)) {
+                $notManagedEmails[] = strtolower($existingUser->email);
+            }
+        }
+
+        foreach ($users as $i => $user) {
+            if (in_array(strtolower($user->email), $notManagedEmails, true)) {
+                unset($users[$i]);
+                $this->totalNotManaged++;
+            }
+        }
+
+        return array_values($users);
     }
 
     public function isUserEmailIndexMissing(): bool
@@ -1194,7 +1243,7 @@ class ImportHelper extends AcymObject
         }
 
         if (is_numeric($user->creation_date)) {
-            $user->creation_date = gmdate('Y-m-d H:i:s', $user->creation_date);
+            $user->creation_date = gmdate('Y-m-d H:i:s', intval($user->creation_date));
         }
 
         if (!isset($user->active) || strlen($user->active) == 0) {
@@ -1245,13 +1294,21 @@ class ImportHelper extends AcymObject
         foreach ($columns as $i => $oneColumn) {
             $columns[$i] = strtolower($oneColumn);
         }
+        if (!acym_hasAdminPermissions()) {
+            $columns = array_diff($columns, ['cms_id']);
+        }
+
+        $isAdmin = acym_isAdmin();
+        if (!$isAdmin) {
+            $columns = array_intersect($columns, self::FRONT_ALLOWED_COLUMNS);
+        }
 
         foreach ($this->columns as $i => $oneColumn) {
             $this->columns[$i] = strtolower(trim($oneColumn, '\'" '));
-            if (in_array($this->columns[$i], ['listids', 'listname'])) continue;
             if (strpos($this->columns[$i], 'cf_') === 0) continue;
-            if (strpos($this->columns[$i], 'subscription_date_') === 0) continue;
-            if (strpos($this->columns[$i], 'unsubscription_date_') === 0) continue;
+            if ($isAdmin && in_array($this->columns[$i], ['listids', 'listname'])) continue;
+            if ($isAdmin && strpos($this->columns[$i], 'subscription_date_') === 0) continue;
+            if ($isAdmin && strpos($this->columns[$i], 'unsubscription_date_') === 0) continue;
 
             if (!in_array($this->columns[$i], $columns) && $this->columns[$i] != 1) {
                 acym_enqueueMessage(
@@ -1329,6 +1386,9 @@ class ImportHelper extends AcymObject
                     $this->subscribedUsers[$listid]->nbusers += $nbsubscribed;
                 } else {
                     $myList = $listClass->getOneById($listid);
+                    if (empty($myList)) {
+                        continue;
+                    }
                     $this->subscribedUsers[$listid] = $myList;
                     $this->subscribedUsers[$listid]->nbusers = $nbsubscribed;
                 }
@@ -1395,6 +1455,9 @@ class ImportHelper extends AcymObject
                     $this->subscribedUsers[$listid]->nbusers += $nbsubscribed;
                 } else {
                     $myList = $listClass->getOneById($listid);
+                    if (empty($myList)) {
+                        continue;
+                    }
                     $myList->status = $val;
                     $this->subscribedUsers[$listid] = $myList;
                     $this->subscribedUsers[$listid]->nbusers = $nbsubscribed;

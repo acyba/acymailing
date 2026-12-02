@@ -172,7 +172,7 @@ const acym_helperImport = {
         let tableName = '';
         jQuery('#acym__users__import__from_database__field--tablename').off('change').on('change', function () {
             tableName = jQuery(this).val();
-            jQuery('#select2-acym__users__import__from_database__field--tablename-container').html(tableName);
+            jQuery('#select2-acym__users__import__from_database__field--tablename-container').text(tableName);
             let url = ACYM_AJAX_URL + '&ctrl=' + acym_helper.ctrlUsers + '&task=getColumnsFromTable&tablename=' + tableName;
 
             jQuery.post(url, function (response) {

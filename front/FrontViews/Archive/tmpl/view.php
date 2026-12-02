@@ -10,13 +10,19 @@
     ?>
 	<h1 class="contentheading"><?php echo acym_escapeHtml($data['mail']->subject); ?></h1>
 
-    <?php acym_mailContentInput($data['mail']->body, 'archive_view__content'); ?>
-	<div style="min-width:80%" id="archive_view__preview">
-		<?php
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Campaign content, built by admin and cannot be escaped.
-		echo $data['mail']->body;
-		?>
-	</div>
+    <?php
+    // The email runs in a sandboxed iframe without scripts: links must open outside of it and online-hidden blocks are hidden here
+    $archiveHead = '<base target="_blank"><style>.hideonline {display: none !important;}</style>';
+    $emailContent = preg_match('#<head\b[^>]*>#i', $data['mail']->body)
+        ? preg_replace('#<head\b[^>]*>#i', '$0'.$archiveHead, $data['mail']->body, 1)
+        : $archiveHead.$data['mail']->body;
+    ?>
+	<iframe id="email_preview_iframe"
+			title="<?php echo acym_escape($data['mail']->subject); ?>"
+			sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+			style="width: 100%; min-width: 80%; height: 900px; border: 0;"
+			onload="this.style.height = '0'; this.style.height = (this.contentDocument.documentElement.scrollHeight || 900) + 'px';"
+			srcdoc="<?php echo htmlspecialchars($emailContent, ENT_QUOTES, 'UTF-8'); ?>"></iframe>
 
     <?php
     $attachments = json_decode(!empty($data['mail']->attachments) ? $data['mail']->attachments : '[]', true);

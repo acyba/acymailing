@@ -109,7 +109,7 @@
                                 ?>
 							</div>
 							<div class="medium-auto small-12 cell acym__listing__user_links_details__content">
-							<span data-acym-tooltip="<?php echo acym_escape(acym_translationSprintf('ACYM_MAIL_NAME_X', $userLinkDetails->mail_name)); ?>">
+							<span data-acym-tooltip="<?php echo acym_escape(str_replace('&', '&amp;', acym_translationSprintf('ACYM_MAIL_NAME_X', acym_escapeHtml($userLinkDetails->mail_name)))); ?>">
 								<?php echo acym_escapeHtml($userLinkDetails->mail_subject); ?>
 							</span>
 							</div>

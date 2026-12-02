@@ -45,7 +45,7 @@
 							<div class="acym__plugins__card__params">
 								<div class="acym__plugins__card__params__title-line">
 									<h2 class="acym__plugins__card__params__title acym_text_ellipsis" :title="plugin.name">{{ plugin.name }}</h2>
-									<a target="_blank" :href="plugin.documentation" class="acym__icon">
+									<a target="_blank" :href="safeUrl(plugin.documentation)" class="acym__icon">
 										<i class="acymicon-book"></i>
 									</a>
 								</div>
@@ -77,7 +77,7 @@
 								</button>
 								<a v-show="'<?php echo acym_escape(ACYM_CMS); ?>' == 'wordpress'"
 								   target="_blank"
-								   :href="plugin.downloadlink"
+								   :href="safeUrl(plugin.downloadlink)"
 								   class="acym__plugins__button cell acym__plugins__button__purchase text-center button button-primary">
                                     <?php echo acym_escapeHtml(acym_translation('ACYM_DOWNLOAD')); ?>
 									<i class="acymicon-download"></i>

@@ -161,18 +161,26 @@ const acym_helperNotification = {
         let headerNotif = acym_helperNotification.addHeaderNotification(message, type);
         jQuery('#acym_header').after(headerNotif);
 
-        let ajaxUrl = ACYM_AJAX_URL + '&ctrl=configuration&task=addNotification&message=' + message + '&level=' + type;
-
-        jQuery.post(ajaxUrl, function (res) {
-            res = acym_helper.parseJson(res);
-            if (!res.error) {
-                jQuery('.acym__header__notification').replaceWith(res.data.notificationCenter);
-                acym_helperNotification.setNotificationCenter();
-            } else {
-                console.log(res.message);
-            }
+        // The notifications are stored in a single configuration value: parallel saves would overwrite each other
+        acym_helperNotification.notificationQueue = acym_helperNotification.notificationQueue.then(() => {
+            return jQuery.post(ACYM_AJAX_URL, {
+                ctrl: 'configuration',
+                task: 'addNotification',
+                message: message,
+                level: type
+            }).then(function (res) {
+                res = acym_helper.parseJson(res);
+                if (!res.error) {
+                    jQuery('.acym__header__notification').replaceWith(res.data.notificationCenter);
+                    acym_helperNotification.setNotificationCenter();
+                } else {
+                    console.log(res.message);
+                }
+            }, function () {
+            });
         });
     },
+    notificationQueue: jQuery.Deferred().resolve().promise(),
     addHeaderNotification: function (message, type) {
         let structure = '<div class="acym__message grid-x acym__message__'
                         + type

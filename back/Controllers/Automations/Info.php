@@ -46,7 +46,7 @@ trait Info
             if ($triggerChanged && !empty($condition)) {
                 $action = $actionClass->getOneByConditionId($condition->id);
                 // if conditions are set on "user", we reset conditions
-                if (json_decode($condition->conditions)->type_condition === 'user') {
+                if (!empty($condition->conditions) && json_decode($condition->conditions)->type_condition === 'user') {
                     $condition->conditions = null;
                     $conditionClass->save($condition);
                 }

@@ -41,9 +41,9 @@ const acym_editorWysidUnsplash = {
                         <div style="text-align: center" data-mce-style="text-align: center">
                             <img alt="" 
                                 class="acym__wysid__media__inserted acym__wysid__media__inserted--focus acym__wysid__media__unsplash" 
-                                src="${fullResSrc}" 
+                                src="${acym_helper.escapeHtml(fullResSrc)}" 
                                 style="max-width: 100%; height: auto;  box-sizing: border-box; padding: 0 5px;display:block; margin-left: auto; margin-right: auto; vertical-align: middle;"
-                                title="Photo by ${photographerName} on Unsplash"/>
+                                title="Photo by ${acym_helper.escapeHtml(photographerName)} on Unsplash"/>
                         </div>
                     </div>
                 </td>
@@ -159,9 +159,9 @@ const acym_editorWysidUnsplash = {
                     results += `<img alt="" 
                                     class="acym__wysid__modal__unsplash__results--img acym__wysid__modal__unsplash__results--img--new" 
                                     style="height: ${height}px" 
-                                    src="${value.urls.thumb}" 
-                                    data-full-res-src="${insertionUrl}" 
-                                    data-photographer-name="${value.user.name}">`;
+                                    src="${acym_helper.escapeHtml(value.urls.thumb)}" 
+                                    data-full-res-src="${acym_helper.escapeHtml(insertionUrl)}" 
+                                    data-photographer-name="${acym_helper.escapeHtml(value.user.name)}">`;
                 });
 
                 //We append it and init masonry for them

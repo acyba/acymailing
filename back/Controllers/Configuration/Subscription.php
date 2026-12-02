@@ -4,6 +4,7 @@ namespace AcyMailing\Controllers\Configuration;
 
 use AcyMailing\Controllers\DashboardController;
 use AcyMailing\Helpers\HeaderHelper;
+use AcyMailing\Helpers\SecurityHelper;
 
 trait Subscription
 {
@@ -42,7 +43,14 @@ trait Subscription
             'notifications' => $dashboardNotifications,
         ];
         $dashboardController->getDashboardNotifications($data);
-
+        foreach ($data['dashboardNotifications'] as $key => $dashboardNotification) {
+            if (isset($dashboardNotification['message'])) {
+                $data['dashboardNotifications'][$key]['message'] = acym_escapeHtmlWithAllowedTags(
+                    (string)$dashboardNotification['message'],
+                    SecurityHelper::ALLOWED_HTML_NOTIFICATION
+                );
+            }
+        }
 
         ob_start();
         $headerHelper->displayNotificationCenterInner($notifications);
@@ -92,7 +100,7 @@ trait Subscription
         $message = acym_getVar('string', 'message');
         $level = acym_getVar('string', 'level');
 
-        if (empty($message) || empty($level)) {
+        if (empty($message) || !in_array($level, ['success', 'info', 'warning', 'error'], true)) {
             acym_sendAjaxResponse(acym_translation('ACYM_ERROR'), [], false);
         }
 

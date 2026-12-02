@@ -17,7 +17,7 @@ trait EditorActions
 
         $language = acym_getVar('string', 'language', 'main');
         $mail->id = acym_getVar('int', 'mailId', 0);
-        $mail->autosave = base64_decode(acym_getVar('string', 'autoSave', '', 'REQUEST', ACYM_ALLOWRAW));
+        $mail->autosave = acym_filterEmailHtml((string)base64_decode(acym_getVar('string', 'autoSave', '', 'REQUEST', ACYM_ALLOWRAW)));
 
         if (empty($mail->id) || !$mailClass->hasUserAccess($mail->id, true) || !$mailClass->autoSave($mail, $language)) {
             acym_sendAjaxResponse('', [], false);
@@ -164,11 +164,10 @@ trait EditorActions
 
         $allowedExtensions = acym_getImageFileExtensions(true);
         if (!in_array($extension, $allowedExtensions)) {
-            $errorMessage = acym_translationSprintf('ACYM_ACCEPTED_TYPE', acym_escapeHtml($extension), implode(', ', $allowedExtensions));
-        } elseif (!acym_uploadFile($file['tmp_name'], ACYM_ROOT.$newPathComplete)) {
+            $errorMessage = acym_translationSprintf('ACYM_ACCEPTED_TYPE', preg_replace('/[^a-z0-9]/i', '', $extension), implode(', ', $allowedExtensions));
+        } elseif (strtolower($extension) === 'svg' && !acym_isSvgFileSafe($file['tmp_name'])) {
             $errorMessage = acym_translationSprintf('ACYM_ERROR_UPLOADING_FILE_X', $newPathComplete);
-        } elseif (strtolower($extension) === 'svg' && !acym_isSvgFileSafe(ACYM_ROOT.$newPathComplete)) {
-            acym_deleteFile(ACYM_ROOT.$newPathComplete);
+        } elseif (!acym_uploadFile($file['tmp_name'], ACYM_ROOT.$newPathComplete)) {
             $errorMessage = acym_translationSprintf('ACYM_ERROR_UPLOADING_FILE_X', $newPathComplete);
         }
 
@@ -176,8 +175,8 @@ trait EditorActions
             acym_sendAjaxResponse($errorMessage, [], false);
         }
 
-        $newImg = acym_rootURI().$newPathComplete;
-        $newImgWithoutExtension = acym_rootURI().$newPath;
+        $newImg = acym_rootURI().str_replace(DS, '/', $newPathComplete);
+        $newImgWithoutExtension = acym_rootURI().str_replace(DS, '/', $newPath);
 
         $socialIcons = json_decode($this->config->get('social_icons', '{}'), true);
         $socialIcons[$socialName] = $newImg;

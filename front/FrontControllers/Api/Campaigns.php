@@ -42,7 +42,7 @@ trait Campaigns
             // Create the Mail element
             $mail->subject = $decodedData['subject'] ?? (!empty($mail->subject) ? $mail->subject : '');
             $mail->name = $decodedData['name'] ?? (!empty($mail->name) ? $mail->name : '');
-            $mail->body = $decodedData['body'] ?? (!empty($mail->body) ? $mail->body : '');
+            $mail->body = isset($decodedData['body']) ? acym_filterEmailHtml((string)$decodedData['body']) : (!empty($mail->body) ? $mail->body : '');
             $mail->from_name = $decodedData['from_name'] ?? (!empty($mail->from_name) ? $mail->from_name : '');
             $mail->from_email = $decodedData['from_email'] ?? (!empty($mail->from_email) ? $mail->from_email : '');
             $mail->reply_to_name = $decodedData['reply_to_name'] ?? (!empty($mail->reply_to_name) ? $mail->reply_to_name : '');
@@ -134,6 +134,7 @@ trait Campaigns
             if (!is_array($providedSendingParams)) {
                 $this->sendJsonResponse(['message' => '\'sending_params\' must be an object.'], 422);
             }
+            unset($providedSendingParams['number_generated'], $providedSendingParams['trigger_text'], $providedSendingParams['segment']);
 
             $campaign->sending_params = array_merge(
                 $providedSendingParams,

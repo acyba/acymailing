@@ -386,10 +386,11 @@ class EditorHelper extends AcymObject
                 continue;
             }
 
+            $element = preg_replace('/[<>{};]/', '', $element);
             $values = '';
             foreach ($rules as $ruleName => $value) {
-                if ($ruleName == 'overridden') continue;
-                $values .= $ruleName.': '.$value.';';
+                if ($ruleName == 'overridden' || !is_scalar($value)) continue;
+                $values .= preg_replace('/[<>{};]/', '', $ruleName).': '.preg_replace('/[<>{};]/', '', (string)$value).';';
             }
             $styles .= '#acym__wysid__template .acym__wysid__column__element__td .acym__wysid__tinymce--text '.$element.':not(.acym__wysid__content-no-settings-style){';
             $styles .= $values;

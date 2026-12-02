@@ -128,8 +128,7 @@ function acym_asyncUrlCalls(array $urls): void
         return;
     }
 
-    $config = acym_config();
-    $reportPath = $config->get('cron_savepath');
+    $reportPath = acym_getCronReportPath(true);
     if (empty($reportPath)) {
         return;
     }
@@ -142,10 +141,6 @@ function acym_asyncUrlCalls(array $urls): void
     if (empty($wp_filesystem)) {
         return;
     }
-
-    $reportPath = str_replace(['{year}', '{month}'], [gmdate('Y'), gmdate('m')], $reportPath);
-    $reportPath = acym_cleanPath(ACYM_ROOT.trim(html_entity_decode($reportPath)));
-    acym_createDir(dirname($reportPath), true, true);
 
     $lr = "\r\n";
     $message = $lr.$lr.'********************     '.acym_getDate(time()).'     ********************'.$lr

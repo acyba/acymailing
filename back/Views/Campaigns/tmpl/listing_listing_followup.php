@@ -109,7 +109,7 @@ if (empty($data['allCampaigns'])) { ?>
                             }
                             acym_info(
                                 [
-                                    'textShownInTooltip' => implode('<br />', $details),
+                                    'textShownInTooltip' => implode('<br />', array_map('acym_escapeHtml', $details)),
                                     'classContainer' => 'acym__tooltip__listing',
                                 ]
                             );
@@ -150,7 +150,7 @@ if (empty($data['allCampaigns'])) { ?>
 						<div class="cell acym__followup_listing_main_element">
                             <?php
                             if (!empty($followup->subscribers) && isset($followup->open)) {
-                                echo acym_escapeHtml($followup->open).'%';
+                                echo acym_escapeHtml($followup->open).$followup->statsUnit;
                             } else {
                                 echo '-';
                             }
@@ -164,7 +164,7 @@ if (empty($data['allCampaigns'])) { ?>
 						<div class="cell acym__followup_listing_main_element">
                             <?php
                             if (!empty($followup->subscribers) && isset($followup->click)) {
-                                echo acym_escapeHtml($followup->click).'%';
+                                echo acym_escapeHtml($followup->click).$followup->statsUnit;
                             } else {
                                 echo '-';
                             }

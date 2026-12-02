@@ -117,7 +117,7 @@
             $forwardMsg .= '<input class="medium-7 input__in__checkbox cell" type="email" name="bounce[action_message][forward_to]" value="'.(!empty($data['rule']) && in_array(
                     'forward_message',
                     $data['rule']->action_message
-                ) ? $data['rule']->action_message['forward_to'] : '').'"></div>';
+                ) ? acym_escape($data['rule']->action_message['forward_to']) : '').'"></div>';
 
             $valuesActionEmail = [
                 'save_message' => '<div>'.acym_translation('ACYM_SAVE_MESSAGE_DATABASE').'</div>',

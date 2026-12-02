@@ -13,11 +13,20 @@ $acymCmsUserVars->id = 'id';
 $acymCmsUserVars->email = 'email';
 $acymCmsUserVars->registered = 'registerDate';
 $acymCmsUserVars->blocked = 'block';
+// Columns a {usertag:...} is allowed to display in a mail.
+$acymCmsUserVars->tagColumns = [
+    'id',
+    'name',
+    'username',
+    'email',
+    'registerDate',
+    'lastvisitDate',
+];
 
 /**
- * @param null $userid
- * @param null $recursive
- * @param bool $names Return an array of ids or names
+ * @param int|null  $userid
+ * @param bool|null $recursive
+ * @param bool      $names Return an array of ids or names
  *
  * @return array
  */

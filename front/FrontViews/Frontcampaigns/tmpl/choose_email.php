@@ -9,7 +9,7 @@
 	<div id="acym__templates__choose" class="acym__content">
         <?php
         if (empty($data['campaignID'])) $data['workflowHelper']->disabledAfter = 'chooseTemplate';
-        $data['workflowHelper']->display($this->steps, $this->step);
+        $data['workflowHelper']->display($this->steps, $this->step, true, false, '', 'campaignId');
 
         include acym_getView('frontcampaigns', 'choose_template');
         ?>

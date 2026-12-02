@@ -35,7 +35,7 @@ class FailActionType extends AcymObject
 
     public function display(string $num, string $value): string
     {
-        $js = 'jQuery(document).ready(function($){ updateSubAction("'.$num.'"); });';
+        $js = 'jQuery(document).ready(function($){ updateSubAction('.json_encode($num, JSON_HEX_TAG | JSON_HEX_AMP).'); });';
         acym_addScript(true, $js);
 
         $return = acym_select(
@@ -45,7 +45,7 @@ class FailActionType extends AcymObject
             [
                 'class' => 'intext_select',
                 'style' => 'width: 200px;',
-                'onchange' => "updateSubAction('".$num."');",
+                'onchange' => 'updateSubAction('.json_encode($num, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP).');',
             ],
             'value',
             'text',

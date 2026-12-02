@@ -35,7 +35,7 @@ class QueueController extends AcymController
 
         //Are we configured to use the automatic send process only?
         //If so, we don't allow the user to access this feature!
-        if ($this->config->get('queue_type') === 'onlyauto') {
+        if ($this->config->get('queue_type') === 'auto') {
             acym_setNoTemplate();
             acym_display(acym_translation('ACYM_ONLYAUTOPROCESS'), 'warning');
 

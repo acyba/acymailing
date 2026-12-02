@@ -46,8 +46,8 @@
                 foreach ($data['lists'] as $list) {
                     acym_tooltip(
                         [
-                            'hoveredText' => '<i style="color: '.$list->color.'" class="acym_subscription acymicon-circle"></i>',
-                            'textShownInTooltip' => $list->name,
+                            'hoveredText' => '<i style="color: '.acym_escape($list->color ?? '#0079d3').'" class="acym_subscription acymicon-circle"></i>',
+                            'textShownInTooltip' => acym_escapeHtml($list->name),
                         ]
                     );
                 }
@@ -94,7 +94,7 @@
                 ob_start();
                 acym_tooltip(
                     [
-                        'hoveredText' => acym_translation(empty($data['anonymousStats']) ? 'ACYM_OPEN_RATE' : 'ACYM_OPENS'),
+                        'hoveredText' => acym_translation(empty($data['anonymousStats']) ? 'ACYM_OPEN_RATE' : 'ACYM_MAILS_OPEN'),
                         'textShownInTooltip' => $data['mail']->allOpen,
                     ]
                 );
@@ -112,7 +112,7 @@
                 ob_start();
                 acym_tooltip(
                     [
-                        'hoveredText' => acym_translation(empty($data['anonymousStats']) ? 'ACYM_CLICK_RATE' : 'ACYM_CLICKS'),
+                        'hoveredText' => acym_translation(empty($data['anonymousStats']) ? 'ACYM_CLICK_RATE' : 'ACYM_TOTAL_CLICK'),
                         'textShownInTooltip' => $data['mail']->allClick,
                     ]
                 );

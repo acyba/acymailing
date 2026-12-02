@@ -15,7 +15,7 @@ class ZonesController extends AcymController
 
         $zone = new \stdClass();
         $zone->name = acym_getVar('string', 'name');
-        $zone->content = acym_getVar('string', 'content', '', 'default', ACYM_ALLOWRAW);
+        $zone->content = acym_filterEmailHtml(acym_getVar('string', 'content', '', 'default', ACYM_ALLOWRAW));
 
         if (empty($zone->name) || empty($zone->content)) {
             acym_sendAjaxResponse(acym_translation('ACYM_FAILED_CUSTOM_ZONE_SAVE'), [], false);
@@ -37,16 +37,15 @@ class ZonesController extends AcymController
             $extension = pathinfo($image['name']);
             $newPath = self::ZONE_IMAGE_FOLDER.$zone->id.'.'.$extension['extension'];
 
-            if (in_array($extension['extension'], acym_getImageFileExtensions(true)) && acym_uploadFile($image['tmp_name'], ACYM_ROOT.$newPath)) {
-                if (strtolower($extension['extension']) === 'svg' && !acym_isSvgFileSafe(ACYM_ROOT.$newPath)) {
-                    acym_deleteFile(ACYM_ROOT.$newPath);
-                    acym_sendAjaxResponse(acym_translation('ACYM_FAILED_CUSTOM_ZONE_SAVE'), [], false);
-                }
+            if (strtolower($extension['extension']) === 'svg' && !acym_isSvgFileSafe($image['tmp_name'])) {
+                acym_sendAjaxResponse(acym_translation('ACYM_FAILED_CUSTOM_ZONE_SAVE'), [], false);
+            }
 
+            if (in_array($extension['extension'], acym_getImageFileExtensions(true)) && acym_uploadFile($image['tmp_name'], ACYM_ROOT.$newPath)) {
                 $zone->image = $newPath;
                 $savedZoneId = $zoneClass->save($zone);
                 if (!empty($savedZoneId)) {
-                    $dataResponse['image'] = acym_rootURI().$newPath;
+                    $dataResponse['image'] = acym_rootURI().str_replace(DS, '/', $newPath);
                 }
             }
         }

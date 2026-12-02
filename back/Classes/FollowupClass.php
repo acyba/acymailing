@@ -110,6 +110,11 @@ class FollowupClass extends AcymClass
         $element->click = 0;
         $element->income = 0;
         $numberMailSent = 0;
+
+        // In anonymous mode opens/clicks are counted globally, not per subscriber, so a percentage of recipients cannot be computed: display the total counts instead
+        $anonymousStats = !empty($this->config->get('anonymous_stats', 0));
+        $element->statsUnit = $anonymousStats ? '' : '%';
+
         if (empty($mailsStats)) return;
 
         foreach ($mailsStats as $key => $mailsStat) {
@@ -118,7 +123,7 @@ class FollowupClass extends AcymClass
             $numberMailSent += $mailsStat->sent;
         }
 
-        if (!empty($numberMailSent)) {
+        if (!empty($numberMailSent) && !$anonymousStats) {
             $element->open = number_format($element->open / $numberMailSent * 100, 2);
             $element->click = number_format($element->click / $numberMailSent * 100, 2);
         }
@@ -234,6 +239,10 @@ class FollowupClass extends AcymClass
 
         if (!empty($element->loop_mail_skip) && is_array($element->loop_mail_skip)) {
             $element->loop_mail_skip = json_encode($element->loop_mail_skip);
+        }
+
+        if (!empty($element->display_name)) {
+            $element->display_name = acym_stripTags($element->display_name);
         }
 
         $this->updateListFollowup($element);
@@ -389,7 +398,7 @@ class FollowupClass extends AcymClass
 
     public function duplicateMail(int $mailId, int $id): bool
     {
-        if (empty($mailId) || empty($id)) {
+        if (empty($mailId) || empty($id) || !in_array($mailId, $this->getEmailsByIds([$id]))) {
             return false;
         }
 
@@ -422,9 +431,9 @@ class FollowupClass extends AcymClass
         return !empty($affectedRow);
     }
 
-    public function deleteMail(int $mailId): bool
+    public function deleteMail(int $mailId, int $followupId): bool
     {
-        if (empty($mailId)) {
+        if (empty($mailId) || empty($followupId) || !in_array($mailId, $this->getEmailsByIds([$followupId]))) {
             return false;
         }
 
@@ -619,7 +628,10 @@ class FollowupClass extends AcymClass
         $filters = $options['filters'] ?? [];
 
         $conditions = [];
+        $followupColumns = acym_getColumns('followup');
         foreach ($filters as $column => $filter) {
+            if (!in_array($column, $followupColumns, true)) continue;
+
             switch ($column) {
                 case 'id':
                 case 'active':

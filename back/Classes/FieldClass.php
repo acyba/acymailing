@@ -165,7 +165,7 @@ class FieldClass extends AcymClass
                 while (is_array($fileName) && isset($fileName[0])) {
                     $fileName = $fileName[0];
                 }
-                $fileName = basename($fileName);
+                $fileName = acym_makeSafeFile(basename($fileName));
 
                 if (
                     !acym_fileNameValid($fileName)
@@ -176,14 +176,14 @@ class FieldClass extends AcymClass
                     if ($ajax) {
                         $this->errors[] = acym_translationSprintf(
                             'ACYM_ACCEPTED_TYPE',
-                            acym_escapeHtml($ext),
+                            preg_replace('/[^a-z0-9]/i', '', $ext),
                             implode(', ', $allowedExtensions)
                         );
                     } else {
                         acym_enqueueMessage(
                             acym_translationSprintf(
                                 'ACYM_ACCEPTED_TYPE',
-                                acym_escapeHtml($ext),
+                                preg_replace('/[^a-z0-9]/i', '', $ext),
                                 implode(', ', $allowedExtensions)
                             ),
                             'error',
@@ -849,7 +849,7 @@ class FieldClass extends AcymClass
                 if (!empty($required)) {
                     $attributes['data-required'] = $requiredJson;
                 }
-                acym_inputFile($name.'[]', $defaultValue, '', $attributes, $downloadUrl);
+                acym_inputFile($name.'[]', is_null($defaultValue) ? '' : $defaultValue, '', $attributes, $downloadUrl);
             }
         } elseif ($field->type === 'phone') {
             $indicator = !empty($defaultValue[0]) ? $defaultValue[0] : '';

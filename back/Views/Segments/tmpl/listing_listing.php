@@ -81,7 +81,7 @@ if (empty($data['segments'])) { ?>
                                     acym_getDateTimeFormat('ACYM_DATE_FORMAT_LC5'),
                                     false
                                 ),
-                                'textShownInTooltip' => $segment->creation_date,
+                                'textShownInTooltip' => acym_escapeHtml((string)$segment->creation_date),
                             ]
                         );
                         ?>

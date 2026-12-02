@@ -155,7 +155,7 @@ trait FollowUp
 
         $mail->subject = $decodedData['mail']['subject'] ?? $mailSubject;
         $mail->name = $decodedData['mail']['name'] ?? $mailName;
-        $mail->body = $decodedData['mail']['body'] ?? $mailBody;
+        $mail->body = isset($decodedData['mail']['body']) ? acym_filterEmailHtml((string)$decodedData['mail']['body']) : $mailBody;
         $mail->bcc = $decodedData['mail']['bcc'] ?? $mailBcc;
 
         $mail->from_name = $decodedData['mail']['from_name'] ?? $fromName;
@@ -226,7 +226,7 @@ trait FollowUp
             $this->sendJsonResponse(['message' => 'Mail not found.'], 404);
         }
 
-        if ($followUpClass->deleteMail($mailId)) {
+        if ($followUpClass->deleteMail($mailId, $followUpId)) {
             $this->sendJsonResponse(['message' => 'Email deleted from follow-up.']);
         } else {
             $this->sendJsonResponse(['message' => 'Error deleting email from follow-up.'], 500);

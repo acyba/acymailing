@@ -80,7 +80,7 @@ trait UserAutomationConditions
                 $cmsFields['cf_'.$oneCF->id] = $oneCF->title;
             }
         }
-        $excluded = ['password', 'params', 'activation', 'lastResetTime', 'resetCount', 'optKey', 'otep', 'requireReset', 'user_pass', 'user_activation_key'];
+        $excluded = ['password', 'params', 'activation', 'lastResetTime', 'resetCount', 'otpKey', 'otep', 'requireReset', 'user_pass', 'user_activation_key'];
         foreach ($excluded as $oneExcluded) {
             unset($cmsFields[$oneExcluded]);
         }
@@ -232,6 +232,12 @@ trait UserAutomationConditions
             return;
         }
 
+        if (!array_key_exists($options['field'], $this->getCmsFieldsForConditions())) {
+            $query->where[] = '1 = 0';
+
+            return 0;
+        }
+
         // Handle custom fields
         if (strpos($options['field'], 'cf_') !== false) {
             $cfId = substr($options['field'], 3);
@@ -276,8 +282,8 @@ trait UserAutomationConditions
             $automation = acym_translationSprintf(
                 'ACYM_CONDITION_ACY_CMS_FIELD_SUMMARY',
                 $automation['acy_cmsfield']['field'],
-                $automation['acy_cmsfield']['operator'],
-                $automation['acy_cmsfield']['value']
+                acym_escapeHtml((string)$automation['acy_cmsfield']['operator']),
+                acym_escapeHtml((string)$automation['acy_cmsfield']['value'])
             );
         }
 

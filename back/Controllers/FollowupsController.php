@@ -51,8 +51,8 @@ class FollowupsController extends AcymController
                 $trackingSale = empty($stats->tracking_sale) ? 0 : round($stats->tracking_sale, 2);
 
                 $thisMailStats['sent'] = empty($stats->sent) ? '0' : $stats->sent;
-                $thisMailStats['open'] = empty($stats->open) ? '0%' : $stats->open.'%';
-                $thisMailStats['click'] = empty($stats->click) ? '0%' : $stats->click.'%';
+                $thisMailStats['open'] = (empty($stats->open) ? '0' : $stats->open).$stats->statsUnit;
+                $thisMailStats['click'] = (empty($stats->click) ? '0' : $stats->click).$stats->statsUnit;
                 $thisMailStats['income'] = $trackingSale.' '.$stats->currency;
             }
 

@@ -8,14 +8,14 @@
 			<h1 class="acym__listing__empty__title text-center cell"><?php echo acym_escapeHtml(acym_translation('ACYM_STATS_NOT_AVAILABLE_ANONYMOUS')); ?></h1>
         <?php } elseif (empty($data['selectedMailid'])) { ?>
 			<h1 class="acym__listing__empty__title text-center cell"><?php echo acym_escapeHtml(acym_translation('ACYM_SELECT_AN_EMAIL_FIRST')); ?></h1>
-        <?php } elseif (!empty($data['emptyDetailed']) && $data['emptyDetailed'] == 'campaigns') { ?>
+        <?php } elseif (!empty($data['emptyDetailed']) && $data['emptyDetailed'] === 'campaigns') { ?>
 			<h1 class="acym__listing__empty__title text-center cell">
                 <?php echo acym_escapeHtml(acym_translation('ACYM_DONT_HAVE_STATS_CAMPAIGN')); ?>
 				<a href="<?php echo acym_escapeUrl(acym_completeLink('campaigns&task=edit&step=chooseTemplate')); ?>">
                     <?php echo acym_escapeHtml(acym_translation('ACYM_CREATE_ONE')); ?>
 				</a>
 			</h1>
-        <?php } elseif (!empty($data['emptyDetailed']) && $data['emptyDetailed'] == 'stats') { ?>
+        <?php } elseif (!empty($data['emptyDetailed']) && $data['emptyDetailed'] === 'stats') { ?>
 			<h1 class="acym__listing__empty__title text-center cell"><?php echo acym_escapeHtml(acym_translation('ACYM_DONT_HAVE_STATS_THIS_CAMPAIGN')); ?></h1>
         <?php } elseif (empty($data['detailed_stats'])) { ?>
 			<div class="cell grid-x">
@@ -145,19 +145,19 @@
                                 <?php
                                 if (!empty($detailed_stat->campaign_id) && acym_isAllowed('campaigns')) {
                                     if (empty($detailed_stat->parent_id)) {
-                                        $link = acym_completeLink('campaigns&task=edit&step=editEmail&campaignId='.$detailed_stat->campaign_id);
+                                        $link = acym_completeLink('campaigns&task=edit&step=editEmail&campaignId='.intval($detailed_stat->campaign_id));
                                     } else {
-                                        $link = acym_completeLink('campaigns&task=summaryGenerated&campaignId='.$detailed_stat->campaign_id);
+                                        $link = acym_completeLink('campaigns&task=summaryGenerated&campaignId='.intval($detailed_stat->campaign_id));
                                     }
 
-                                    $name = '<a href="'.$link.'" class="word-break acym__color__blue">'.$detailed_stat->subject.'</a>';
+                                    $name = '<a href="'.acym_escapeUrl($link).'" class="word-break acym__color__blue">'.acym_escapeHtml($detailed_stat->subject).'</a>';
                                 } else {
-                                    $name = $detailed_stat->name;
+                                    $name = acym_escapeHtml($detailed_stat->name);
                                 }
                                 acym_tooltip(
                                     [
                                         'hoveredText' => $name,
-                                        'textShownInTooltip' => acym_translation('ACYM_EMAIL_SUBJECT').' : '.$detailed_stat->subject,
+                                        'textShownInTooltip' => acym_escapeHtml(acym_translation('ACYM_EMAIL_SUBJECT').' : '.$detailed_stat->subject),
                                     ]
                                 );
                                 ?>
@@ -165,9 +165,9 @@
 							<div class="large-2 medium-3 small-4 cell acym__listing__detailed__stats__content">
                                 <?php if (acym_isAllowed('users')) { ?>
 									<a href="<?php echo acym_escapeUrl(acym_completeLink('users&task=edit&userId='.$detailed_stat->user_id)); ?>"
-									   class="acym__color__blue word-break"><?php echo acym_escapeHtml($detailed_stat->email); ?></a>
+									   class="acym__color__blue word-break"><?php echo acym_escapeHtml($detailed_stat->email ?? ''); ?></a>
                                 <?php } else { ?>
-                                    <?php echo acym_escapeHtml($detailed_stat->email); ?>
+                                    <?php echo acym_escapeHtml($detailed_stat->email ?? ''); ?>
                                 <?php } ?>
 							</div>
 							<div class="xlarge-1 hide-for-large-only hide-for-medium-only hide-for-small-only cell acym__listing__header__title">
@@ -210,8 +210,8 @@
                                 } else {
                                     acym_tooltip(
                                         [
-                                            'hoveredText' => $detailed_stat->bounce,
-                                            'textShownInTooltip' => $detailed_stat->bounce_rule,
+                                            'hoveredText' => acym_escapeHtml((string)$detailed_stat->bounce),
+                                            'textShownInTooltip' => acym_escapeHtml((string)$detailed_stat->bounce_rule),
                                         ]
                                     );
                                 }

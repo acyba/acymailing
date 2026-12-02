@@ -581,7 +581,8 @@ class FormClass extends AcymClass
         $newForm->name = '';
         $newForm->creation_date = acym_date('now', 'Y-m-d H:i:s');
         $newForm->active = 1;
-        $newForm->type = $type;
+        $allowedTypes = [self::SUB_FORM_TYPE_SHORTCODE, self::SUB_FORM_TYPE_POPUP, self::SUB_FORM_TYPE_HEADER, self::SUB_FORM_TYPE_FOOTER];
+        $newForm->type = in_array($type, $allowedTypes, true) ? $type : self::SUB_FORM_TYPE_SHORTCODE;
         $newForm->pages = ['all'];
         $newForm->display_languages = ['all'];
 
@@ -611,7 +612,7 @@ class FormClass extends AcymClass
     public function getFormWithMissingParams(array $formArray): object
     {
         $form = new \stdClass();
-        $formEmpty = $this->initEmptyForm($formArray['type']);
+        $formEmpty = $this->initEmptyForm((string)($formArray['type'] ?? ''));
 
         if (!empty($formArray['id'])) {
             $form->id = $formArray['id'];
@@ -628,15 +629,58 @@ class FormClass extends AcymClass
                 $form->$key = $value;
             }
         }
+        $form->type = $formEmpty->type;
 
         $form->settings = $formEmpty->settings;
         foreach ($formArray['settings'] as $category => $options) {
             foreach ($options as $optionName => $value) {
-                $form->settings[$category][$optionName] = $value;
+                $definition = $this->settings['options'][$category][$optionName] ?? $this->settings['styles'][$category][$optionName] ?? null;
+                $form->settings[$category][$optionName] = empty($definition) ? $value : $this->sanitizeSettingValue($definition, $value);
             }
         }
 
         return $form;
+    }
+
+    private function sanitizeSettingValue(array $definition, $value)
+    {
+        $default = $definition['default'] ?? '';
+
+        switch ($definition['type']) {
+            case 'number':
+                return is_numeric($value) ? $value + 0 : $default;
+            case 'select':
+                return is_scalar($value) && array_key_exists((string)$value, $definition['options']) ? $value : $default;
+            case 'multiselect':
+                if (!is_array($value)) {
+                    return $default;
+                }
+
+                return array_values(
+                    array_filter(
+                        $value,
+                        static function ($oneValue) use ($definition): bool {
+                            return is_scalar($oneValue) && array_key_exists((string)$oneValue, $definition['options']);
+                        }
+                    )
+                );
+            case 'color':
+                return is_string($value) && ($value === '' || acym_isValidCssColor($value)) ? $value : $default;
+            case 'dimensions':
+                if (!is_array($value)) {
+                    return $default;
+                }
+
+                foreach ($value as $dimension => $size) {
+                    if (!is_scalar($size) || preg_match('/^\d*(\.\d+)?%?$/', (string)$size) !== 1) {
+                        $value[$dimension] = '';
+                    }
+                }
+
+                return $value;
+            default:
+                return $value;
+        }
     }
 
     public function prepareMenuHtml(object $form, string $type): void

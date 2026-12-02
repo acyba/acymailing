@@ -102,13 +102,15 @@
 		</div>
 	</div>
 
-	<div class="cell acym__configuration__mail-settings">
-		<div class="acym__title acym__title__secondary margin-top-3"><?php echo acym_escapeHtml(acym_translation('ACYM_CONFIGURATION_MAIL'));
-            acym_info(
-                ['textShownInTooltip' => 'ACYM_INTRO_MAIL_SETTINGS']
-            ); ?></div>
-        <?php include acym_getPartial('configuration', 'sending_methods'); ?>
-	</div>
+    <?php if ($data['adminPermissions']) { ?>
+		<div class="cell acym__configuration__mail-settings">
+			<div class="acym__title acym__title__secondary margin-top-3"><?php echo acym_escapeHtml(acym_translation('ACYM_CONFIGURATION_MAIL'));
+                acym_info(
+                    ['textShownInTooltip' => 'ACYM_INTRO_MAIL_SETTINGS']
+                ); ?></div>
+            <?php include acym_getPartial('configuration', 'sending_methods'); ?>
+		</div>
+    <?php } ?>
 </div>
 
 <div class="acym__content acym_area padding-vertical-1 padding-horizontal-2">

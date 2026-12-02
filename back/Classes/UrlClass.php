@@ -48,6 +48,10 @@ class UrlClass extends AcymClass
 
         $url = str_replace('&amp;', '&', $url);
 
+        if (acym_hasDangerousUrlScheme($url)) {
+            return $url;
+        }
+
         if (empty($allurls[$url])) {
             $allurls[$url] = $this->getAdd($url);
         }

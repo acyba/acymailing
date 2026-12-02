@@ -128,13 +128,13 @@
 									<h6 class="cell acym__listing__text">
                                         <?php
                                         $automation->description = empty($automation->description) ? '' : acym_translation($automation->description);
-                                        if (strlen($automation->description) >= 50) {
+                                        if (mb_strlen($automation->description) >= 50) {
                                             acym_tooltip(
                                                 [
-                                                    'hoveredText' => substr($automation->description, 0, 50),
-                                                    'textShownInTooltip' => $automation->description,
+                                                    'hoveredText' => acym_escapeHtml(mb_substr($automation->description, 0, 50)).'...',
+                                                    'textShownInTooltip' => acym_escapeHtml($automation->description),
                                                 ]
-                                            ).'...';
+                                            );
                                         } else {
                                             echo acym_escapeHtml($automation->description);
                                         }

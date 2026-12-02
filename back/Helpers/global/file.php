@@ -63,15 +63,37 @@ function acym_createDir(string $dir, bool $report = true, bool $secured = false)
     }
 
     if ($secured) {
-        try {
-            $htaccess = 'Order deny,allow'."\r\n".'Deny from all';
-            $status = acym_writeFile($dir.DS.'.htaccess', $htaccess);
-        } catch (Exception $e) {
-            $status = false;
+        $status = acym_secureDir($dir, $report);
+    }
+
+    return $status;
+}
+
+function acym_secureDir(string $dir, bool $report = true): bool
+{
+    $protectionFiles = [
+        '.htaccess' => "<IfModule mod_authz_core.c>\r\n\tRequire all denied\r\n</IfModule>\r\n<IfModule !mod_authz_core.c>\r\n\tOrder deny,allow\r\n\tDeny from all\r\n</IfModule>",
+        'web.config' => '<?xml version="1.0" encoding="UTF-8"?>'."\r\n".'<configuration><system.webServer><security><authorization><remove users="*" roles="" verbs="" /><add accessType="Deny" users="*" /></authorization></security></system.webServer></configuration>',
+    ];
+
+    $status = true;
+    foreach ($protectionFiles as $fileName => $content) {
+        $filePath = $dir.DS.$fileName;
+        if (is_file($filePath) && @file_get_contents($filePath) === $content) {
+            continue;
         }
 
-        if (!$status && $report) {
-            acym_display('Could not create the file '.$dir.DS.'.htaccess', 'error');
+        try {
+            $written = acym_writeFile($filePath, $content);
+        } catch (Exception $e) {
+            $written = false;
+        }
+
+        if (!$written) {
+            $status = false;
+            if ($report) {
+                acym_display('Could not create the file '.$filePath, 'error');
+            }
         }
     }
 
@@ -81,7 +103,25 @@ function acym_createDir(string $dir, bool $report = true, bool $secured = false)
 function acym_isForbiddenFileExtension(string $filename): bool
 {
     // Always blocked regardless of the "allowed files" configuration, for security reasons
-    return (bool)preg_match('#\.(php.?|.?htm.?|pl|py|jsp|asp|sh|cgi)#Ui', $filename);
+    $filename = basename(str_replace('\\', '/', $filename));
+    if (strpos($filename, '.') === 0) {
+        return true;
+    }
+
+    return (bool)preg_match('#\.(ph(p|t|ar)\w*|\w*html?|svgz?|pl|py|jsp|aspx?|sh|cgi|htaccess)(\W|$)#i', $filename);
+}
+
+function acym_isValidAttachmentPath(string $filepath): bool
+{
+    if (empty($filepath) || acym_isForbiddenFileExtension($filepath)) {
+        return false;
+    }
+
+    $uploadFolder = trim(acym_cleanPath(html_entity_decode(acym_getFilesFolder(true))), DS.' ');
+    $realUploadFolder = realpath(ACYM_ROOT.$uploadFolder);
+    $realPath = realpath(ACYM_ROOT.$filepath);
+
+    return $realUploadFolder !== false && $realPath !== false && is_file($realPath) && acym_isPathWithinDirectory($realUploadFolder, $realPath);
 }
 
 function acym_importFile(array $file, string $uploadPath, bool $onlyPict): ?string
@@ -128,16 +168,16 @@ function acym_importFile(array $file, string $uploadPath, bool $onlyPict): ?stri
     if ($onlyPict) {
         $allowedExtensions = ['png', 'jpeg', 'jpg', 'gif', 'ico', 'bmp'];
     } else {
-        $allowedExtensions = explode(',', $config->get('allowed_files'));
+        $allowedExtensions = array_filter(array_map('trim', explode(',', $config->get('allowed_files'))));
     }
 
     // We don't allow to upload anything else than a picture extension
-    if (!preg_match('#\.('.implode('|', $allowedExtensions).')$#Ui', $file['name'], $extension)) {
+    if (empty($allowedExtensions) || !preg_match('#\.('.implode('|', array_map('preg_quote', $allowedExtensions)).')$#Ui', $file['name'], $extension)) {
         $ext = substr($file['name'], strrpos($file['name'], '.') + 1);
         acym_display(
             acym_translationSprintf(
                 'ACYM_ACCEPTED_TYPE',
-                acym_escapeHtml($ext),
+                preg_replace('/[^a-z0-9]/i', '', $ext),
                 implode(', ', $allowedExtensions)
             ),
             'error'
@@ -589,6 +629,11 @@ function acym_cleanPath(string $path, string $ds = DIRECTORY_SEPARATOR): string
 
 function acym_createArchive(string $name, array $files): bool
 {
+    return acym_writeFile($name.'.zip', acym_createArchiveBuffer($files));
+}
+
+function acym_createArchiveBuffer(array $files): string
+{
     $contents = [];
     $ctrldir = [];
 
@@ -630,12 +675,10 @@ function acym_createArchive(string $name, array $files): bool
 
     $data = implode('', $contents);
     $dir = implode('', $ctrldir);
-    $buffer = $data.$dir."\x50\x4b\x05\x06\x00\x00\x00\x00".pack('v', count($ctrldir)).pack('v', count($ctrldir)).pack(
+    return $data.$dir."\x50\x4b\x05\x06\x00\x00\x00\x00".pack('v', count($ctrldir)).pack('v', count($ctrldir)).pack(
             'V',
             strlen($dir)
         ).pack('V', strlen($data))."\x00\x00";
-
-    return acym_writeFile($name.'.zip', $buffer);
 }
 
 function acym_loaderLogo(bool $withContainer = true): void
@@ -670,7 +713,14 @@ function acym_isPathWithinDirectory(string $baseDir, string $path): bool
 
     if (strpos($path, $baseDir) !== 0) return false;
 
-    return preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', substr($path, strlen($baseDir))) !== 1;
+    if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', substr($path, strlen($baseDir))) === 1) return false;
+
+    if (!file_exists($path)) return true;
+
+    $realBaseDir = realpath($baseDir);
+    $realPath = realpath($path);
+
+    return $realBaseDir !== false && $realPath !== false && strpos($realPath, rtrim($realBaseDir, DS).DS) === 0;
 }
 
 function acym_getImageFileExtensions(bool $allowSvg = false): array
@@ -709,6 +759,50 @@ function acym_isSvgFileSafe(string $path): bool
     foreach ($dangerousPatterns as $pattern) {
         if (preg_match($pattern, $content)) {
             return false;
+        }
+    }
+
+    if (!class_exists('DOMDocument')) {
+        return false;
+    }
+
+    $dom = new DOMDocument();
+    $previousErrorsSetting = libxml_use_internal_errors(true);
+    $loaded = $dom->loadXML($content, LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previousErrorsSetting);
+
+    if (!$loaded || $dom->documentElement === null || strtolower($dom->documentElement->localName) !== 'svg') {
+        return false;
+    }
+
+    $xpath = new DOMXPath($dom);
+    if ($xpath->query('//processing-instruction()')->length > 0) {
+        return false;
+    }
+
+    $forbiddenElements = ['script', 'foreignobject', 'iframe', 'embed', 'object', 'audio', 'video', 'handler', 'listener', 'html', 'body'];
+    $animationElements = ['animate', 'set', 'animatemotion', 'animatetransform'];
+
+    foreach ($xpath->query('//*') as $element) {
+        $elementName = strtolower($element->localName);
+        if (in_array($elementName, $forbiddenElements, true) || $element->namespaceURI === 'http://www.w3.org/1999/xhtml') {
+            return false;
+        }
+
+        if (in_array($elementName, $animationElements, true) && in_array(strtolower($element->getAttribute('attributeName')), ['href', 'xlink:href'], true)) {
+            return false;
+        }
+
+        foreach ($element->attributes as $attribute) {
+            $attributeName = strtolower($attribute->localName);
+            if (strpos($attributeName, 'on') === 0) {
+                return false;
+            }
+
+            if ($attributeName === 'href' && acym_hasDangerousUrlScheme($attribute->value) && !preg_match('#^\s*data:image/(png|jpe?g|gif|webp);base64,#i', $attribute->value)) {
+                return false;
+            }
         }
     }
 

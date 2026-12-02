@@ -13,6 +13,16 @@ $acymCmsUserVars->id = 'ID';
 $acymCmsUserVars->email = 'user_email';
 $acymCmsUserVars->registered = 'user_registered';
 $acymCmsUserVars->blocked = 'user_status';
+// Columns a {usertag:...} is allowed to display in a mail.
+$acymCmsUserVars->tagColumns = [
+    'ID',
+    'user_login',
+    'user_nicename',
+    'user_email',
+    'user_url',
+    'user_registered',
+    'display_name',
+];
 
 function acym_getGroupsByUser(?int $userid = null, ?bool $recursive = null, bool $names = false): array
 {

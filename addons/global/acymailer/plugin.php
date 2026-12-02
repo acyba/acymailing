@@ -1,5 +1,6 @@
 <?php
 
+use AcyMailing\Classes\CampaignClass;
 use AcyMailing\Classes\MailClass;
 use AcyMailing\Classes\QueueClass;
 use AcyMailing\Core\AcymPlugin;
@@ -42,9 +43,10 @@ class plgAcymAcymailer extends AcymPlugin
         28 => 'ACYM_EMAIL_UNDER_VERIFICATION',
         29 => 'ACYM_DOMAIN_BLOCKED',
         30 => 'ACYM_DOMAIN_UNDER_REVIEW',
+        31 => 'ACYM_DOMAIN_STILL_USED_BY_OTHER_WEBSITES',
     ];
 
-    private array $errorCodes = [0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30];
+    private array $errorCodes = [0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 31];
     private array $cnameErrors = [];
 
     public function __construct()
@@ -143,7 +145,7 @@ class plgAcymAcymailer extends AcymPlugin
         ?>
 		<div class="send_settings cell grid-x acym_vcenter" id="<?php echo acym_escape(self::SENDING_METHOD_ID); ?>_settings">
 			<div class="cell grid-x acym__sending__methods__one__settings <?php echo empty($data['step']) ? 'xlarge-10 xxlarge-8' : ''; ?>">
-                <?php if (!acym_level(ACYM_ESSENTIAL) && empty($data['step'])) { ?>
+                <?php if (!acym_level(ACYM_ESSENTIAL) && empty($data['step']) && acym_hasAdminPermissions()) { ?>
 					<div class="acym_vcenter acym__config__acymailer__warning margin-top-1 cell grid-x large-8 xlarge-6 xxlarge-5">
 						<label for="acym__configuration__license-key" class="cell">
                             <?php echo acym_escapeHtml(acym_translation('ACYM_YOUR_LICENSE_KEY')); ?>
@@ -698,6 +700,10 @@ class plgAcymAcymailer extends AcymPlugin
 
     public function onAcymDeleteDomain()
     {
+        if (!acym_hasAdminPermissions()) {
+            acym_sendAjaxResponse(acym_translation('ACYM_ACCESS_DENIED'), [], false);
+        }
+
         $oneDomain = acym_getVar('string', 'oneDomain', '');
 
         if (empty($oneDomain)) {
@@ -752,6 +758,10 @@ class plgAcymAcymailer extends AcymPlugin
 
     public function ajaxAddDomain(): void
     {
+        if (!acym_hasAdminPermissions()) {
+            acym_sendAjaxResponse(acym_translation('ACYM_ACCESS_DENIED'), [], false);
+        }
+
         $oneDomain = acym_getVar('string', 'oneDomain', '');
 
         $this->config->saveConfig(['mailer_method' => self::SENDING_METHOD_ID]);
@@ -836,22 +846,93 @@ class plgAcymAcymailer extends AcymPlugin
         }
 
         $unverifiedDomains = $this->getDomainsUnVerified();
-
-        if (!empty($unverifiedDomains)) {
-            $message = acym_translationSprintf('ACYM_UNVERIFIED_DOMAINS_PREVENTING_EMAILS_FROM_BEING_SENT_X', implode(', ', $unverifiedDomains));
-            $notification = [
-                'name' => 'unverified_domains',
-                'removable' => 0,
-            ];
-
-            if (acym_getVar('string', 'page') === 'acymailing_dashboard' || acym_getVar('string', 'ctrl') === 'dashboard') {
-                acym_enqueueMessage($message, 'warning', false, [$notification], false);
-            } else {
-                acym_enqueueMessage($message, 'warning', true, [$notification]);
-            }
-        } else {
+        if (empty($unverifiedDomains)) {
             acym_removeDashboardNotification('unverified_domains');
+        } else {
+            $this->displaySendingBlockedNotification(
+                acym_translationSprintf('ACYM_UNVERIFIED_DOMAINS_PREVENTING_EMAILS_FROM_BEING_SENT_X', implode(', ', $unverifiedDomains)),
+                'unverified_domains'
+            );
         }
+
+        $waitingMails = $this->getWaitingMailsWithoutUnsubscribeLink();
+        if (empty($waitingMails)) {
+            acym_removeDashboardNotification('waiting_mails_without_unsubscribe_link');
+        } else {
+            $this->displaySendingBlockedNotification(
+                acym_translationSprintf('ACYM_WAITING_EMAILS_WITHOUT_UNSUBSCRIBE_LINK_X', implode(', ', $waitingMails)),
+                'waiting_mails_without_unsubscribe_link'
+            );
+        }
+    }
+
+    private function displaySendingBlockedNotification(string $message, string $notificationName): void
+    {
+        $notification = [
+            'name' => $notificationName,
+            'removable' => 0,
+        ];
+
+        if (acym_getVar('string', 'page') === 'acymailing_dashboard' || acym_getVar('string', 'ctrl') === 'dashboard') {
+            acym_enqueueMessage($message, 'warning', false, [$notification], false);
+        } else {
+            acym_enqueueMessage($message, 'warning', true, [$notification]);
+        }
+    }
+
+    /**
+     * Emails in the sending queue or scheduled that our sending service will refuse because they have no unsubscribe link
+     */
+    private function getWaitingMailsWithoutUnsubscribeLink(): array
+    {
+        if ($this->config->get('mailer_method') !== self::SENDING_METHOD_ID) {
+            return [];
+        }
+
+        $queuedMailIds = acym_loadResultArray('SELECT DISTINCT mail_id FROM #__acym_queue');
+        $scheduledMailIds = acym_loadResultArray(
+            'SELECT mail_id 
+            FROM #__acym_campaign 
+            WHERE `draft` = 0 
+                AND `active` = 1 
+                AND `sent` = 0 
+                AND `sending_type` IN ('.acym_escapeDB(CampaignClass::SENDING_TYPE_SCHEDULED).', '.acym_escapeDB(CampaignClass::SENDING_TYPE_AUTO).')'
+        );
+
+        $waitingMailIds = array_merge($queuedMailIds, $scheduledMailIds);
+        if (empty($waitingMailIds)) {
+            return [];
+        }
+        acym_arrayToInteger($waitingMailIds);
+
+        $excludedTypes = array_merge(MailClass::TYPES_TRANSACTIONAL, [MailClass::TYPE_AUTOMATION]);
+
+        $waitingMails = acym_loadObjectList(
+            'SELECT mail.id, mail.name, mail.body, campaign.id AS campaign_id
+            FROM #__acym_mail AS mail
+            LEFT JOIN #__acym_campaign AS campaign ON campaign.mail_id = mail.id
+            WHERE mail.id IN ('.implode(',', $waitingMailIds).')
+                AND mail.type NOT IN ('.implode(',', array_map('acym_escapeDB', $excludedTypes)).')',
+            'id'
+        );
+
+        $blockedMails = [];
+        foreach ($waitingMails as $mail) {
+            if (!empty($mail->body) && $this->isContainingUnsubscribeLink($mail->body)) {
+                continue;
+            }
+
+            $name = acym_escapeHtml(acym_utf8Decode($mail->name));
+            if (empty($mail->campaign_id)) {
+                $blockedMails[] = $name;
+                continue;
+            }
+
+            $link = acym_completeLink('campaigns&task=edit&step=editEmail&campaignId='.intval($mail->campaign_id));
+            $blockedMails[] = '<a href="'.acym_escapeUrl($link).'">'.$name.'</a>';
+        }
+
+        return $blockedMails;
     }
 
     public function onAcymGetCreditRemainingSendingMethod(&$html, $reloading = false)
@@ -952,19 +1033,61 @@ class plgAcymAcymailer extends AcymPlugin
 
     public function onAcymAttachLicense($licenseKey)
     {
-        if (empty($licenseKey)) {
+        if (empty($licenseKey) || !acym_hasAdminPermissions()) {
             return;
         }
 
         $response = $this->callApiSendingMethod(self::SENDING_METHOD_API_URL.'public/licenses/'.$licenseKey);
 
-        if (!empty($response['id'])) {
-            $this->config->saveConfig([self::SENDING_METHOD_ID.'_apikey' => $response['id']]);
+        if (empty($response['id'])) {
+            return;
         }
+
+        $previousApiKey = $this->config->get(self::SENDING_METHOD_ID.'_apikey', '');
+        $this->config->saveConfig([self::SENDING_METHOD_ID.'_apikey' => $response['id']]);
+
+        if ($previousApiKey !== $response['id']) {
+            $this->moveDomainsToCurrentLicense();
+        }
+    }
+
+    // The sending domains belong to the license they were added on, they have to be moved when the license changes
+    private function moveDomainsToCurrentLicense(): void
+    {
+        $field = self::SENDING_METHOD_ID.'_domains';
+        $domains = json_decode($this->config->get($field, '[]'), true);
+        if (empty($domains)) {
+            return;
+        }
+
+        foreach ($domains as $domainName => $domain) {
+            $response = $this->callApiSendingMethod(
+                'createDomainIdentity',
+                ['domain' => $domainName, 'siteUrl' => acym_baseURI()],
+                [],
+                'POST'
+            );
+
+            if (!$this->checkSuccessCode($this->responseCode)) {
+                $domains[$domainName]['status'] = 'FAILED';
+                acym_enqueueMessage($domainName.': '.$response['message'], 'error');
+                continue;
+            }
+
+            $domainData = $response['data'][$domainName] ?? [];
+            $domains[$domainName]['status'] = $domainData['status'] ?? 'PENDING';
+            $domains[$domainName]['CnameRecords'] = $domainData['cnameRecords'] ?? $response['cnameRecords'] ?? $domain['CnameRecords'];
+        }
+
+        $this->config->saveConfig([$field => json_encode($domains)]);
     }
 
     public function onAcymDetachLicense()
     {
+        if (!acym_hasAdminPermissions()) {
+            return;
+        }
+
         $this->config->saveConfig([self::SENDING_METHOD_ID.'_apikey' => '']);
     }
 

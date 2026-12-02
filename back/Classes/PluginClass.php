@@ -136,7 +136,11 @@ class PluginClass extends AcymClass
     public function downloadAddon(string $name, bool $ajax = true): ?string
     {
         //__START__joomla_
-        $response = acym_fileGetContent(ACYM_UPDATEME_API_URL.'public/download/addon?file_name='.$name.'&api_key='.$this->config->get('license_key'));
+        if (!preg_match('#^[a-z0-9_-]+$#i', $name)) {
+            return $this->handleError('ACYM_ADD_ON_NOT_FOUND', $ajax);
+        }
+
+        $response = acym_fileGetContent(ACYM_UPDATEME_API_URL.'public/download/addon?file_name='.urlencode($name).'&api_key='.urlencode($this->config->get('license_key')));
 
         if (empty($response)) {
             return $this->handleError('ACYM_ISSUE_WHILE_DOWNLOADING', $ajax);

@@ -124,6 +124,21 @@ trait Edition
             unset($mailboxObject->password);
         }
 
+        if (!isset($mailboxObject->password) && !empty($mailboxObject->id)) {
+            $storedMailbox = $mailboxClass->getOneById((int)$mailboxObject->id);
+            $storedSettings = [
+                'server' => $storedMailbox->server ?? '',
+                'port' => $storedMailbox->port ?? '',
+                'connection_method' => $storedMailbox->connection_method ?? '',
+                'secure_method' => $storedMailbox->secure_method ?? '',
+                'self_signed' => $storedMailbox->self_signed ?? '',
+            ];
+            if (!empty($storedMailbox->password) && acym_connectionSettingsChanged((array)$mailboxObject, $storedSettings)) {
+                $mailboxObject->password = '';
+                acym_enqueueMessage(acym_translation('ACYM_PASSWORD_CLEARED_CONNECTION_CHANGED'), 'warning');
+            }
+        }
+
         $mailboxId = $mailboxClass->save($mailboxObject);
 
         if (empty($mailboxId)) {

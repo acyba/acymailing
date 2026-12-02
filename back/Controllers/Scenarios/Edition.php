@@ -109,6 +109,9 @@ trait Edition
         if (!empty($node['params']['action']) && $node['params']['action'] === 'acy_send_email') {
             $complexKey = 'acym_action[actions][__and__][acy_send_email][mail_id]';
 
+            if (isset($node['params']['option']) && is_array($node['params']['option'])) {
+                unset($node['params']['option']['mail']);
+            }
             $mailId = 0;
             if (!empty($node['params']['option'][$complexKey])) {
                 $mailId = (int)$node['params']['option'][$complexKey];

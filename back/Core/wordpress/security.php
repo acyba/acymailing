@@ -119,7 +119,14 @@ function acym_cleanVar($var, $type, $mask)
     }
 
     if (!($mask & ACYM_ALLOWHTML)) {
-        $var = preg_replace('#<[a-zA-Z/]+[^>]*>#Uis', '', $var);
+        // A single pass lets nested tags like <<x>img src=x onerror=...> rebuild a valid tag, strip until nothing changes
+        do {
+            $previous = $var;
+            $var = preg_replace('#<[a-zA-Z/]+[^>]*>#Uis', '', $var);
+            if ($var === null) {
+                return acym_stripTags($previous);
+            }
+        } while ($var !== $previous);
     }
 
     return $var;

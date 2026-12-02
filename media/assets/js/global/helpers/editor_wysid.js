@@ -7,7 +7,7 @@ const acym_helperEditorWysid = {
         acym_helperEditorWysid.mailsSettings = acym_helper.parseJson(acym_helperEditorWysid.saveSettings);
         jQuery('#editor_thumbnail').val('');
         jQuery('#acym__wysid__edit')
-            .append('<style id="acym__wysid__custom__style">' + acym_helperEditorWysid.parseTextToCss(acym_helperEditorWysid.savedStylesheet) + '</style>');
+            .append(jQuery('<style id="acym__wysid__custom__style">').text(acym_helperEditorWysid.parseTextToCss(acym_helperEditorWysid.savedStylesheet)));
 
         if (jQuery('#acym__walkthrough__email').length > 0) {
             $editor.parent().insertAfter('#acym__walkthrough__email');

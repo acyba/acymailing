@@ -113,7 +113,7 @@ jQuery(function ($) {
 
         function checkPortsIfNeeded() {
             if (portsChecked) return;
-            const methodsNeedingPortCheck = ['smtp', 'google', 'outlook'];
+            const methodsNeedingPortCheck = ['smtp', 'google'];
             if (!methodsNeedingPortCheck.includes($('input[name="config[mailer_method]"]:checked').val())) return;
             portsChecked = true;
             checkPorts();

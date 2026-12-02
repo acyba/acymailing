@@ -35,20 +35,20 @@ jQuery(function ($) {
 
                         stats.data.forEach(function (oneStat) {
                             $container.find('.acym__followup__emails__listing__subject')
-                                      .append('<div class="cell acym_text_ellipsis">' + oneStat.subject + '</div>');
+                                      .append(jQuery('<div class="cell acym_text_ellipsis">').text(oneStat.subject));
                             $container.find('.acym__followup__emails__listing__status')
                                       .append('<div class="cell">'
                                               + '<div class="cell acym__campaign__status__status acym__background-color__green">'
                                               + ACYM_JS_TXT.ACYM_SENT
                                               + ' : '
-                                              + (acym_helper.empty(oneStat.sent) ? 0 : oneStat.sent)
+                                              + (acym_helper.empty(oneStat.sent) ? 0 : acym_helper.escapeHtml(oneStat.sent))
                                               + ' '
                                               + ACYM_JS_TXT.ACYM_RECIPIENTS.toLowerCase()
                                               + '</div>'
                                               + '</div>');
-                            $container.find('.acym__followup__emails__listing__open').append('<div class="cell">' + oneStat.open + '</div>');
-                            $container.find('.acym__followup__emails__listing__click').append('<div class="cell">' + oneStat.click + '</div>');
-                            $container.find('.acym__followup__emails__listing__income').append('<div class="cell">' + oneStat.income + '</div>');
+                            $container.find('.acym__followup__emails__listing__open').append(jQuery('<div class="cell">').text(oneStat.open));
+                            $container.find('.acym__followup__emails__listing__click').append(jQuery('<div class="cell">').text(oneStat.click));
+                            $container.find('.acym__followup__emails__listing__income').append(jQuery('<div class="cell">').text(oneStat.income));
                         });
                     }
                 });

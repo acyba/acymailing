@@ -4,6 +4,7 @@ namespace AcyMailing\Controllers\Users;
 
 use AcyMailing\Classes\FieldClass;
 use AcyMailing\Classes\HistoryClass;
+use AcyMailing\Classes\ListClass;
 use AcyMailing\Classes\UrlClickClass;
 use AcyMailing\Classes\UserClass;
 use AcyMailing\Classes\UserStatClass;
@@ -357,6 +358,8 @@ trait Edition
 
         $listsToUnsub = json_decode(acym_getVar('string', 'acym__entity_select__unselected', '[]'), true);
         if (!empty($listsToUnsub)) {
+            $listClass = new ListClass();
+            $listClass->onlyManageableLists($listsToUnsub);
             $userClass->unsubscribeOnSubscriptions($userId, $listsToUnsub);
         }
 

@@ -49,7 +49,7 @@ const acym_editorWysidModal = {
                     response = {'data': {'content': $toInsert}};
                 }
 
-                let toInsert = '<span id="acymRangeId" class="acym_dynamic mceNonEditable" data-dynamic="' + $toInsert + '">';
+                let toInsert = '<span id="acymRangeId" class="acym_dynamic mceNonEditable" data-dynamic="' + acym_helper.escapeHtml($toInsert) + '">';
                 toInsert += response.data.content;
                 toInsert += '<em class="acym_remove_dynamic acymicon-close">&zwj;</em></span> &zwj;';
 

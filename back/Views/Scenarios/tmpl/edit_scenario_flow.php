@@ -50,9 +50,9 @@
             }
             ?>
 			<script>
-                var acymailingScenarioTriggers = <?php echo json_encode($triggersForJs); ?>;
-                var acymailingScenarioConditions = <?php echo json_encode($conditionsForJs); ?>;
-                var acymailingScenarioActions = <?php echo json_encode($actionsForJs); ?>;
+                var acymailingScenarioTriggers = <?php echo json_encode($triggersForJs, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+                var acymailingScenarioConditions = <?php echo json_encode($conditionsForJs, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
+                var acymailingScenarioActions = <?php echo json_encode($actionsForJs, JSON_HEX_TAG | JSON_HEX_AMP); ?>;
 			</script>
             <?php
             acym_select($data['triggers'], 'acym_scenario_triggers_input', null, ['class' => 'acym__select'], 'key', 'name', null, false, true);

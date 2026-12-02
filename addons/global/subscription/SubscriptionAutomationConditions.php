@@ -114,6 +114,7 @@ trait SubscriptionAutomationConditions
     private function processConditionAcyLists(&$query, &$options, $num)
     {
         $isAnyList = empty($options['list']);
+        $dateType = in_array($options['date-type'] ?? '', ['subscription_date', 'unsubscribe_date']) ? $options['date-type'] : 'subscription_date';
 
         $otherConditions = '';
         if (!empty($options['date-min'])) {
@@ -122,7 +123,7 @@ trait SubscriptionAutomationConditions
                 $options['date-min'] = strtotime($options['date-min']);
             }
             if (!empty($options['date-min'])) {
-                $otherConditions .= ' AND userlist'.$num.'.'.acym_secureDBColumn($options['date-type']).' > '.acym_escapeDB(acym_date($options['date-min'], 'Y-m-d H:i:s', false));
+                $otherConditions .= ' AND userlist'.$num.'.`'.$dateType.'` > '.acym_escapeDB(acym_date($options['date-min'], 'Y-m-d H:i:s', false));
             }
         }
         if (!empty($options['date-max'])) {
@@ -131,7 +132,7 @@ trait SubscriptionAutomationConditions
                 $options['date-max'] = strtotime($options['date-max']);
             }
             if (!empty($options['date-max'])) {
-                $otherConditions .= ' AND userlist'.$num.'.'.acym_secureDBColumn($options['date-type']).' < '.acym_escapeDB(acym_date($options['date-max'], 'Y-m-d H:i:s', false));
+                $otherConditions .= ' AND userlist'.$num.'.`'.$dateType.'` < '.acym_escapeDB(acym_date($options['date-max'], 'Y-m-d H:i:s', false));
             }
         }
 

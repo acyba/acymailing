@@ -85,4 +85,15 @@ class FronttoggleController extends ToggleController
 
         $this->doToggle($id, $table, $field, $newValue);
     }
+
+    protected function userActive(int $id, string $table, string $field, int $newValue): void
+    {
+        $arrayVersion = [$id];
+        $userClass = new UserClass();
+        $userClass->onlyManageableUsers($arrayVersion);
+
+        if (empty($arrayVersion)) exit;
+
+        parent::userActive($id, $table, $field, $newValue);
+    }
 }

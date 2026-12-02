@@ -134,7 +134,7 @@ class ImageHelper extends AcymObject
             $picturePath = substr($picturePath, 0, $paramsPos);
         }
 
-        [$currentwidth, $currentheight] = @getimagesize($picturePath);
+        [$currentwidth, $currentheight] = @getimagesize($picturePath) ?: [0, 0];
         if (empty($currentwidth) || empty($currentheight)) {
             return [];
         }
@@ -142,8 +142,8 @@ class ImageHelper extends AcymObject
         if ($factor >= 1) {
             return [];
         }
-        $newWidth = round($currentwidth * $factor);
-        $newHeight = round($currentheight * $factor);
+        $newWidth = max(1, round($currentwidth * $factor));
+        $newHeight = max(1, round($currentheight * $factor));
 
         if (strpos($picturePath, 'http') === 0) {
             $filename = substr($picturePath, strrpos($picturePath, '/') + 1);
@@ -254,8 +254,6 @@ class ImageHelper extends AcymObject
         $imageContent = ob_get_clean();
 
         $status = $status && acym_writeFile($newFile, $imageContent);
-        imagedestroy($thumb);
-        imagedestroy($img);
 
         //We could not create the picture... so let's resize it anyway
         if (!$status) {

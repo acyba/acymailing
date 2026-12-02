@@ -196,8 +196,8 @@ const acym_helperCampaigns = {
                 jQuery('.acym__hidden__mail__content').val(jQuery(idBody).val());
                 acym_helperPreview.loadIframe('acym__wysid__preview__iframe__acym__wysid__email__preview', false);
 
-                jQuery('.acym__campaign__summary__email__information-subject').html(jQuery(idSubject).val());
-                jQuery('.acym__campaign__summary__generated__mail__one__preview').html(jQuery(idPreview).val());
+                jQuery('.acym__campaign__summary__email__information-subject').text(jQuery(idSubject).val());
+                jQuery('.acym__campaign__summary__generated__mail__one__preview').text(jQuery(idPreview).val());
             });
     },
     setClickVersionSummary: function () {
@@ -217,8 +217,8 @@ const acym_helperCampaigns = {
                 jQuery('.acym__hidden__mail__content').val(jQuery(idBody).val());
                 acym_helperPreview.loadIframe('acym__wysid__preview__iframe__acym__wysid__email__preview', false);
 
-                jQuery('.acym__campaign__summary__email__information-subject').html(jQuery(idSubject).val());
-                jQuery('.acym__campaign__summary__generated__mail__one__preview').html(jQuery(idPreview).val());
+                jQuery('.acym__campaign__summary__email__information-subject').text(jQuery(idSubject).val());
+                jQuery('.acym__campaign__summary__generated__mail__one__preview').text(jQuery(idPreview).val());
             });
     }
 };

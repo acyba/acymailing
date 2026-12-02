@@ -58,8 +58,9 @@ class ExportHelper extends AcymObject
                 // Still an http picture? Must be a picture out of the domain... so we just leave it that way
                 if (strpos($location, 'http') === 0) continue;
 
-                // We can't find the image? We leave it that way
-                if (!file_exists($location)) continue;
+                // We can't find the image or it isn't a picture of the website? We leave it that way
+                $location = $this->getExportableImagePath($location);
+                if (empty($location)) continue;
 
                 $filename = basename($location);
                 while (file_exists($imagesFolder.DS.$filename)) {
@@ -103,8 +104,10 @@ class ExportHelper extends AcymObject
 
         // 4 - Copy the thumbnail
         $thumbnail = acym_getMailThumbnail($template->thumbnail);
-        $thumbnail = str_replace(ACYM_LIVE, ACYM_ROOT, $thumbnail);
-        acym_copyFile($thumbnail, $exportFolder.DS.'thumbnail.png');
+        $thumbnail = $this->getExportableImagePath(str_replace(ACYM_LIVE, ACYM_ROOT, $thumbnail));
+        if (!empty($thumbnail)) {
+            acym_copyFile($thumbnail, $exportFolder.DS.'thumbnail.png');
+        }
 
         // 5 - Handle custom stylesheet
         if (!empty($template->stylesheet)) {
@@ -149,6 +152,22 @@ class ExportHelper extends AcymObject
         acym_deleteFile($exportFolder.'.zip');
 
         exit;
+    }
+
+    private function getExportableImagePath(string $location): string
+    {
+        $realPath = realpath($location);
+        $realRoot = realpath(ACYM_ROOT);
+        if ($realPath === false || $realRoot === false || !is_file($realPath) || !acym_isPathWithinDirectory($realRoot, $realPath)) {
+            return '';
+        }
+
+        $extension = strtolower(pathinfo($realPath, PATHINFO_EXTENSION));
+        if (!in_array($extension, array_merge(acym_getImageFileExtensions(true), ['webp']))) {
+            return '';
+        }
+
+        return $realPath;
     }
 
     public function exportStatsFormattedCSV(string $mailName, array $globalDonutsData, array $globaline, string $timeLinechart): void
@@ -317,6 +336,18 @@ class ExportHelper extends AcymObject
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Exporting CSV data.
             echo $firstLine;
         } else {
+            $logsFolder = realpath(acym_getLogPath());
+            $exportFolder = realpath(dirname($exportFile));
+            if (
+                substr(strtolower($exportFile), -4) !== '.csv'
+                || acym_isForbiddenFileExtension($exportFile)
+                || $logsFolder === false
+                || $exportFolder === false
+                || !acym_isPathWithinDirectory($logsFolder, $exportFolder.DS.basename($exportFile))
+            ) {
+                return acym_translationSprintf('ACYM_FAIL_SAVE_FILE', basename($exportFile));
+            }
+
             // Make sure the folder exists
             preg_match('#^(.+/)[^/]+$#', $exportFile, $folder);
             if (!empty($folder[1]) && !file_exists($folder[1])) acym_createDir($folder[1]);
@@ -442,7 +473,7 @@ class ExportHelper extends AcymObject
                         }
                     }
 
-                    $oneData = htmlspecialchars($oneData);
+                    $oneData = htmlspecialchars($oneData, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401);
                 }
 
                 $dataexport = implode($separator, $data);
@@ -508,16 +539,27 @@ class ExportHelper extends AcymObject
         return $filename;
     }
 
+    private function getExportChangesFileKey(): string
+    {
+        $key = $this->config->get('export_changes_key', '');
+        if (empty($key)) {
+            $key = acym_generateKey(20);
+            $this->config->saveConfig(['export_changes_key' => $key]);
+        }
+
+        return $key;
+    }
+
     public function getExportChangesFilePath(): string
     {
-        $filename = $this->getExportChangesFileName(acym_date('now', 'Y'), acym_date('now', 'm'));
+        $filename = $this->getExportChangesFileName(acym_date('now', 'Y'), acym_date('now', 'm'), false).'_'.$this->getExportChangesFileKey().'.csv';
 
-        return acym_getLogPath($filename);
+        return acym_getLogPath($filename, true);
     }
 
     public function generateExportChangesFilePathConfigChanges(): string
     {
-        $filename = $this->getExportChangesFileName(acym_date('now', 'Y'), acym_date('now', 'm'), false);
+        $filename = $this->getExportChangesFileName(acym_date('now', 'Y'), acym_date('now', 'm'), false).'_'.$this->getExportChangesFileKey();
 
         $i = 1;
 

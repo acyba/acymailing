@@ -110,6 +110,46 @@ class SecurityHelper extends AcymObject
         ],
     ];
 
+    const ALLOWED_HTML_CUSTOM_TEXT = [
+        'a' => [
+            'href' => true,
+            'target' => true,
+            'title' => true,
+            'class' => true,
+        ],
+        'b' => [],
+        'br' => [],
+        'div' => [
+            'class' => true,
+        ],
+        'em' => [],
+        'h1' => [],
+        'h2' => [],
+        'h3' => [],
+        'h4' => [],
+        'h5' => [],
+        'h6' => [],
+        'hr' => [],
+        'i' => [],
+        'img' => [
+            'src' => true,
+            'alt' => true,
+            'width' => true,
+            'height' => true,
+        ],
+        'li' => [],
+        'ol' => [],
+        'p' => [
+            'class' => true,
+        ],
+        'span' => [
+            'class' => true,
+        ],
+        'strong' => [],
+        'u' => [],
+        'ul' => [],
+    ];
+
     const ALLOWED_HTML_NOTIFICATION = [
         'a' => [
             'href' => true,

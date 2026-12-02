@@ -66,15 +66,16 @@ const acym_helperTooltip = {
                 };
 
                 acym_helper.get(ajaxUrl, data).then(response => {
-                    let content = '';
+                    const $tooltipText = jQuery(this).find('.acym__tooltip__text');
                     if (!acym_helper.empty(response.message)) {
-                        content = response.message;
-                    } else {
-                        for (let [name, value] of Object.entries(response.data)) {
-                            content += `${name}: ${value}<br>`;
-                        }
+                        $tooltipText.text(response.message);
+                        return;
                     }
-                    jQuery(this).find('.acym__tooltip__text').html(content);
+
+                    $tooltipText.empty();
+                    for (let [name, value] of Object.entries(response.data)) {
+                        $tooltipText.append(document.createTextNode(`${name}: ${value}`), '<br>');
+                    }
                 });
             }
         });

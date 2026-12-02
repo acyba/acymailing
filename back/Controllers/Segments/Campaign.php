@@ -39,6 +39,7 @@ trait Campaign
         $automationHelpers = [];
         foreach ($segment->filters as $or => $orValues) {
             if (empty($orValues)) continue;
+            $or = intval($or);
             $automationHelpers[$or] = new AutomationHelper();
             foreach ($orValues as $and => $andValues) {
                 $and = intval($and);

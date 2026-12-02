@@ -6,8 +6,10 @@ use AcyMailing\Classes\HistoryClass;
 use AcyMailing\Classes\ListClass;
 use AcyMailing\Classes\MailClass;
 use AcyMailing\Classes\MailStatClass;
+use AcyMailing\Classes\StatsCacheClass;
 use AcyMailing\Classes\TagClass;
 use AcyMailing\Classes\UrlClickClass;
+use AcyMailing\Classes\UserClass;
 use AcyMailing\Controllers\ListsController;
 use AcyMailing\Helpers\EntitySelectHelper;
 use AcyMailing\Helpers\WorkflowHelper;
@@ -48,7 +50,7 @@ trait Edition
             $this->prepareSubscribersEntitySelect($data, $listId);
             $this->prepareSubscribersSettings($data, $listId);
         } elseif ($tab === ListsController::LIST_EDITION_TABS_UNSUBSCRIPTIONS) {
-            $this->prepareUnsubReasons($data);
+            $this->prepareUnsubReasons($data, $listId);
         }
 
         parent::display($data);
@@ -56,6 +58,7 @@ trait Edition
 
     private function prepareListSettings(array &$data, int $listId): bool
     {
+        $subscribersCount = [];
         if (empty($listId)) {
             $listInformation = new \stdClass();
             $listInformation->id = '';
@@ -90,8 +93,10 @@ trait Edition
                 return false;
             }
 
-
-            $subscribersCount = $listClass->getSubscribersCountPerStatusByListIds([$listId]);
+            // Only the overview of the general tab displays those counts
+            $subscribersCount = $data['currentTab'] === ListsController::LIST_EDITION_TABS_GENERAL
+                ? $listClass->getSubscribersCountPerStatusByListIds([$listId])
+                : [];
 
             $this->breadcrumb[$listInformation->name] = acym_completeLink('lists&task=settings&listId='.$listId);
 
@@ -252,7 +257,7 @@ trait Edition
 
         foreach ([MailClass::TYPE_WELCOME => 'welcome', MailClass::TYPE_UNSUBSCRIBE => 'unsub'] as $full => $short) {
             $mailId = acym_getVar('int', $short.'mailid', 0);
-            if (empty($data['listInformation']->{$full.'_id'}) && !empty($mailId)) {
+            if (empty($data['listInformation']->{$full.'_id'}) && !empty($mailId) && $mailClass->hasUserAccess($mailId, true)) {
                 $data['listInformation']->{$full.'_id'} = $mailId;
                 $listInfoSave = clone $data['listInformation'];
                 unset($listInfoSave->subscribers);
@@ -348,6 +353,16 @@ trait Edition
             $listInformation = new \stdClass();
             if (empty($formData->welcome_id)) unset($formData->welcome_id);
             if (empty($formData->unsubscribe_id)) unset($formData->unsubscribe_id);
+
+            if (!acym_isAdmin()) {
+                $allowedFields = ['id', 'name', 'display_name', 'description', 'color', 'active', 'visible', 'tracking', 'translation', 'welcome_id', 'unsubscribe_id'];
+                $mailClass = new MailClass();
+                foreach (['welcome_id', 'unsubscribe_id'] as $mailField) {
+                    if (!empty($formData->$mailField) && !$mailClass->hasUserAccess((int)$formData->$mailField, true)) {
+                        unset($formData->$mailField);
+                    }
+                }
+            }
             foreach ($formData as $name => $data) {
                 if (!in_array($name, $allowedFields)) {
                     continue;
@@ -395,6 +410,12 @@ trait Edition
         $listClass = new ListClass();
         if (empty($listId) || !$listClass->hasUserAccess($listId)) return false;
 
+        if (!acym_isAdmin()) {
+            $userClass = new UserClass();
+            $userClass->onlyManageableUsers($usersIds);
+            $userClass->onlyManageableUsers($usersIdsUnselected);
+        }
+
         acym_arrayToInteger($usersIdsUnselected);
         if (!empty($usersIdsUnselected)) {
             acym_query(
@@ -428,48 +449,22 @@ trait Edition
         $this->settings();
     }
 
-    private function sortDataByList(array $data): array
+    private function prepareUnsubReasons(array &$data, int $listId): void
     {
-        $sortedData = [];
+        if (empty($listId)) {
+            $data['unsubReasons'] = [];
 
-        foreach ($data as $entry) {
-            $pattern = '/(?<!EXECUTED_BY::)\b\d+\b/';
-            preg_match_all($pattern, $entry->data, $listNumbers);
-
-            foreach ($listNumbers[0] as $listNumber) {
-                if (!isset($sortedData[$listNumber])) {
-                    $sortedData[$listNumber] = [];
-                }
-
-                $sortedData[$listNumber][] = $entry->unsubscribe_reason;
-            }
+            return;
         }
 
-        return $sortedData;
-    }
+        $statsCacheClass = new StatsCacheClass();
+        $data['unsubReasons'] = $statsCacheClass->getOrCompute(
+            'list_unsub_reasons_'.$listId,
+            function () use ($listId) {
+                $historyClass = new HistoryClass();
 
-    private function prepareUnsubReasons(array &$data): void
-    {
-        $historyClass = new HistoryClass();
-        $allReasonsData = $historyClass->getAllUnsubReasons();
-
-        $sortedData = $this->sortDataByList($allReasonsData);
-        $listId = acym_getVar('int', 'listId', 0);
-        $currentListData = $sortedData[$listId] ?? [];
-        $reasonCounts = array_count_values($currentListData);
-
-        $allAnswers = $historyClass->getAllMainLanguageUnsubReasons();
-        $newReasonCounts = [];
-        foreach ($reasonCounts as $key => $value) {
-            if (is_numeric($key) && isset($allAnswers[$key - 1])) {
-                $newReasonCounts[$allAnswers[$key - 1]] = $value;
-            } else {
-                $newReasonCounts[$key] = $value;
+                return $historyClass->getUnsubReasonsCountForList($listId);
             }
-        }
-
-        arsort($newReasonCounts);
-
-        $data['unsubReasons'] = $newReasonCounts;
+        );
     }
 }

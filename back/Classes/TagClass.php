@@ -45,6 +45,11 @@ class TagClass extends AcymClass
             } else {
                 $newTag->name = $oneTag;
             }
+            $newTag->name = mb_substr(trim(acym_stripTags($newTag->name)), 0, 50);
+            if ($newTag->name === '') {
+                continue;
+            }
+
             $tagsToInsertQuery[] = '('.acym_escapeDB($newTag->name).','.acym_escapeDB($newTag->type).', '.intval($elementId).')';
         }
 

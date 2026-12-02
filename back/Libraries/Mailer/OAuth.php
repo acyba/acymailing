@@ -123,15 +123,26 @@ class OAuth implements OAuthTokenProvider
         );
 
         if (!empty($response['token_type']) && !empty($response['access_token'])) {
+            $newConfig = [
+                $this->sendingMethod.'_access_token' => $response['access_token'],
+                $this->sendingMethod.'_access_token_expiration' => time() + (int)$response['expires_in'],
+            ];
+
+            // Providers rotate the refresh token: keeping the previous one would make the authentication expire after its own inactivity period
+            if (!empty($response['refresh_token'])) {
+                $this->oauthRefreshToken = $response['refresh_token'];
+                $newConfig[$this->sendingMethod.'_refresh_token'] = $response['refresh_token'];
+            }
+
             $config = acym_config();
-            $config->saveConfig(
-                [
-                    $this->sendingMethod.'_access_token' => $response['access_token'],
-                    $this->sendingMethod.'_access_token_expiration' => time() + (int)$response['expires_in'],
-                ]
-            );
+            $config->saveConfig($newConfig);
         } else {
-            acym_logError('Response from OAuth refresh token call: '.json_encode($response), 'oauth', 100);
+            $error = trim(($response['error'] ?? '').' '.($response['error_description'] ?? ''));
+            if (empty($error)) {
+                $error = 'HTTP '.($response['status_code'] ?? 0);
+            }
+
+            acym_logError('OAuth refresh token call failed: '.$error, 'oauth', 100);
 
             $notification = [
                 'name' => 'oauth_refresh_token_error',

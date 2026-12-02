@@ -148,9 +148,17 @@ class ScenarioClass extends AcymClass
             return;
         }
 
+        if (empty($currentStep['slug']) || !is_string($currentStep['slug']) || preg_match('/^[a-zA-Z0-9_-]+$/', $currentStep['slug']) !== 1) {
+            acym_enqueueMessage(acym_translation('ACYM_INVALID_STEP_TYPE'), 'error');
+
+            return;
+        }
+
         switch ($currentStep['params']['type']) {
             case self::TYPE_DELAY:
                 $type = self::TYPE_DELAY;
+                $currentStep['params']['delay'] = intval($currentStep['params']['delay'] ?? 0);
+                $currentStep['params']['unit'] = in_array(intval($currentStep['params']['unit'] ?? 0), [60, 3600, 86400], true) ? intval($currentStep['params']['unit']) : 60;
                 break;
             case self::TYPE_CONDITION:
                 $type = self::TYPE_CONDITION;
@@ -162,6 +170,10 @@ class ScenarioClass extends AcymClass
                 acym_enqueueMessage(acym_translation('ACYM_INVALID_STEP_TYPE'), 'error');
 
                 return;
+        }
+
+        if (isset($currentStep['params']['option']) && is_array($currentStep['params']['option'])) {
+            unset($currentStep['params']['option']['mail']);
         }
 
         $step = new \stdClass();
@@ -277,7 +289,7 @@ class ScenarioClass extends AcymClass
 
         foreach ($scenarioSteps as $scenarioStep) {
             $scenarioStep->id = $stepCorrespondence[$scenarioStep->id];
-            $scenarioStep->previous_id = $stepCorrespondence[$scenarioStep->previous_id] ?? null;
+            $scenarioStep->previous_id = empty($scenarioStep->previous_id) ? null : ($stepCorrespondence[$scenarioStep->previous_id] ?? null);
             $scenarioStep->scenario_id = $scenario->id;
             $scenarioStepClass->save($scenarioStep);
         }

@@ -126,7 +126,7 @@ if (!empty($data['user-information']->id)) { ?>
                                 echo acym_escapeHtml($translation === $langKey ? $oneHistory->action : $translation);
                                 if ($oneHistory->action === 'unsubscribed' && !empty($oneHistory->unsubscribe_reason)) {
                                     if (is_numeric($oneHistory->unsubscribe_reason)) {
-                                        $index = $oneHistory->unsubscribe_reason - 1;
+                                        $index = intval($oneHistory->unsubscribe_reason) - 1;
                                         $reason = $data['unsubReasons'][$index] ?? $oneHistory->unsubscribe_reason;
                                     } else {
                                         $reason = $oneHistory->unsubscribe_reason;

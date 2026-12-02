@@ -88,14 +88,9 @@ trait SubscriberAutomationActions
     {
         $userClass = new UserClass();
         $userFields = $userClass->getAllColumnsUserAndCustomField(true);
-        unset($userFields['id']);
-        unset($userFields['cms_id']);
-        unset($userFields['key']);
-        unset($userFields['active']);
-        unset($userFields['source']);
-        unset($userFields['confirmed']);
-        unset($userFields['automation']);
-        unset($userFields['creation_date']);
+        foreach ($this->getProtectedUserValueColumns() as $protectedColumn) {
+            unset($userFields[$protectedColumn]);
+        }
 
         $userOperator = [
             '=' => '=',
@@ -158,8 +153,17 @@ trait SubscriberAutomationActions
         }
     }
 
+    private function getProtectedUserValueColumns(): array
+    {
+        return ['id', 'cms_id', 'key', 'active', 'source', 'confirmed', 'automation', 'creation_date'];
+    }
+
     public function onAcymProcessAction_acy_user_value(&$query, $action)
     {
+        if (in_array(strtolower((string)$action['field']), $this->getProtectedUserValueColumns(), true)) {
+            return 'Forbidden field: '.acym_escape($action['field']);
+        }
+
         $value = $action['value'];
         $value = acym_replaceDateTags($value);
 
@@ -342,8 +346,8 @@ trait SubscriberAutomationActions
             $automationAction = acym_translationSprintf(
                 'ACYM_ACTION_USER_VALUE_SUMMARY',
                 $automationAction['acy_user_value']['field'],
-                $automationAction['acy_user_value']['operator'],
-                $automationAction['acy_user_value']['value']
+                acym_escapeHtml((string)$automationAction['acy_user_value']['operator']),
+                acym_escapeHtml((string)$automationAction['acy_user_value']['value'])
             );
         }
 

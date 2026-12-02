@@ -152,8 +152,8 @@ abstract class AcymController extends AcymObject
 
             acym_addScript(
                 true,
-                'const ACYM_UNSPLASH_KEY = "'.addslashes($this->config->get('unsplash_key', '')).'";
-                const ACYM_GIPHY_KEY = "'.addslashes($this->config->get('giphy_key', '')).'";
+                'const ACYM_UNSPLASH_KEY = '.json_encode((string)$this->config->get('unsplash_key', ''), JSON_HEX_TAG | JSON_HEX_AMP).';
+                const ACYM_GIPHY_KEY = '.json_encode((string)$this->config->get('giphy_key', ''), JSON_HEX_TAG | JSON_HEX_AMP).';
                 const ACYM_SAVE_THUMBNAIL = '.(acym_isAdmin() ? (int)$this->config->get('save_thumbnail', 0) : 0).';'
             );
 

@@ -769,7 +769,7 @@ const acym_editorWysidContextModal = {
                         content += '<input class="input-group-field acym__wysid__context__button__link acym__wysid__context__button__link--'
                                    + currentSocialNetwork
                                    + '" type="text" placeholder="https://" value="'
-                                   + jQuery(this).attr('href')
+                                   + acym_helper.escapeHtml(jQuery(this).attr('href'))
                                    + '">';
                         content += '</div>';
                         content += '</div>';

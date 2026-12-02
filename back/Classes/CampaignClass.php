@@ -255,14 +255,16 @@ class CampaignClass extends AcymClass
         $element->open = 0;
         $element->click = 0;
 
+        // In anonymous mode opens/clicks are counted globally, not per subscriber, so a percentage of recipients cannot be computed: display the total counts instead
+        $anonymousStats = !empty($this->config->get('anonymous_stats', 0));
+        $element->statsUnit = $anonymousStats ? '' : '%';
+
         if (!empty($element->subscribers)) {
-            // In anonymous mode opens/clicks are counted globally (totals, not unique subscribers), so a percentage of recipients is meaningless: expose the average number of opens/clicks per email sent instead (e.g. 3.25), rendered as "3.25×" in the view
-            $anonymousStats = !empty($this->config->get('anonymous_stats', 0));
             $clicksNb = $urlClickClass->getNumberUsersClicked([$element->mail_id], $isAbTest);
 
             if ($anonymousStats) {
-                $element->open = number_format($element->open_unique / $element->subscribers, 2);
-                $element->click = number_format($clicksNb / $element->subscribers, 2);
+                $element->open = (int)$element->open_unique;
+                $element->click = (int)$clicksNb;
             } else {
                 $element->open = number_format($element->open_unique / $element->subscribers * 100, 2);
                 $element->click = number_format($clicksNb / $element->subscribers * 100, 2);
@@ -302,6 +304,11 @@ class CampaignClass extends AcymClass
         $element->open = 0;
         $element->click = 0;
         $element->subscribers = 0;
+
+        // In anonymous mode opens/clicks are counted globally, not per subscriber, so a percentage of recipients cannot be computed: display the total counts instead
+        $anonymousStats = !empty($this->config->get('anonymous_stats', 0));
+        $element->statsUnit = $anonymousStats ? '' : '%';
+
         if (empty($generatedMailsStats)) {
             return;
         }
@@ -312,17 +319,9 @@ class CampaignClass extends AcymClass
             $element->subscribers += $mailsStat->sent;
         }
 
-        if (!empty($element->subscribers)) {
-            // In anonymous mode opens/clicks are counted globally (totals, not unique subscribers), so expose the average number of opens/clicks per email sent (e.g. 3.25) instead of a percentage, rendered as "3.25×" in the view
-            $anonymousStats = !empty($this->config->get('anonymous_stats', 0));
-
-            if ($anonymousStats) {
-                $element->open = number_format($element->open / $element->subscribers, 2);
-                $element->click = number_format($element->click / $element->subscribers, 2);
-            } else {
-                $element->open = number_format($element->open / $element->subscribers * 100, 2);
-                $element->click = number_format($element->click / $element->subscribers * 100, 2);
-            }
+        if (!empty($element->subscribers) && !$anonymousStats) {
+            $element->open = number_format($element->open / $element->subscribers * 100, 2);
+            $element->click = number_format($element->click / $element->subscribers * 100, 2);
         }
 
         //Tracking sales

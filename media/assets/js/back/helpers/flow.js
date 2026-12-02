@@ -264,15 +264,15 @@ const acym_helperFlow = {
                           ? '<span class="flow__step__card__condition__yes">Yes</span><span class="flow__step__card__condition__no">No</span>'
                           : `<span class="flow__step__card__add ${cardAddClass}">+</span>`;
         return `<div class="flow__step__container ${cardEndClass}">
-            <div class="flow__step__card__container ${isConditionEnd ? 'flow__step__card__container__condition__end' : ''}" id="${currentFlow.slug}">
-                <div id="card_${currentFlow.slug}" class="flow__step__card ${isConditionEnd ? 'flow__step__card__container__end' : ''}">${currentFlow.html}</div>
+            <div class="flow__step__card__container ${isConditionEnd ? 'flow__step__card__container__condition__end' : ''}" id="${acym_helper.escapeHtml(currentFlow.slug)}">
+                <div id="card_${acym_helper.escapeHtml(currentFlow.slug)}" class="flow__step__card ${isConditionEnd ? 'flow__step__card__container__end' : ''}">${currentFlow.html}</div>
                 ${addButton}
             </div>
         </div>`;
     },
     createLink: function (svgContainer, from, end = undefined) {
         const pathId = `path${this.pathNumber}`;
-        const newPath = `<path data-flow-from="${from}" id="${pathId}" stroke="${this.strokeColor}" fill="none" stroke-width="${this.strokeWidth}" stroke-dasharray="${this.strokeDasharray}"></path>`;
+        const newPath = `<path data-flow-from="${acym_helper.escapeHtml(from)}" id="${pathId}" stroke="${this.strokeColor}" fill="none" stroke-width="${this.strokeWidth}" stroke-dasharray="${this.strokeDasharray}"></path>`;
         this.allLinks.push({
             pathId,
             from,

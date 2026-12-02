@@ -16,6 +16,10 @@ function acym_escape(string $text): string
         return $text;
     }
 
+    // Existing entities are kept (translations contain &quot; and &nbsp;), except the ones that would turn into
+    // a tag once the attribute is read by JavaScript and injected as HTML
+    $text = preg_replace('/&(lt|gt|#0*6[02]|#x0*3[ce]);/i', '&amp;$1;', $text);
+
     return htmlspecialchars($text, ENT_QUOTES, 'UTF-8', false);
 }
 
@@ -42,60 +46,149 @@ function acym_escapeHtmlWithAllowedTags(string $text, array $allowedHtmlTags = [
     // Attributes whose value is an URL and must therefore not carry a dangerous scheme.
     $urlAttributes = ['href', 'src', 'xlink:href', 'action', 'formaction'];
 
-    return preg_replace_callback(
-        '#<\s*(/?)\s*([a-z][a-z0-9]*)\b([^>]*?)(/?)\s*>#i',
-        static function (array $m) use ($allowedHtmlTags, $urlAttributes): string {
-            [, $closing, $tag, $attrString, $selfClosing] = $m;
-            $tag = strtolower($tag);
+    $tagRegex = '#<\s*(/?)\s*([a-z][a-z0-9]*)\b((?:[^>"\']|"[^"]*"|\'[^\']*\')*?)(/?)\s*>#i';
+    $parts = preg_split($tagRegex, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+    if ($parts === false) {
+        return acym_escape($text);
+    }
 
-            if (!array_key_exists($tag, $allowedHtmlTags)) {
-                return '';
+    $result = '';
+    $nbParts = count($parts);
+    for ($i = 0; $i < $nbParts; $i += 5) {
+        $result .= str_replace(['<', '>', '"'], ['&lt;', '&gt;', '&quot;'], $parts[$i]);
+        if ($i + 4 < $nbParts) {
+            $result .= acym_rebuildAllowedTag($parts[$i + 1], $parts[$i + 2], $parts[$i + 3], $parts[$i + 4], $allowedHtmlTags, $urlAttributes);
+        }
+    }
+
+    return $result;
+}
+
+function acym_rebuildAllowedTag(string $closing, string $tag, string $attrString, string $selfClosing, array $allowedHtmlTags, array $urlAttributes): string
+{
+    $tag = strtolower($tag);
+
+    if (!array_key_exists($tag, $allowedHtmlTags)) {
+        return '';
+    }
+
+    if ($closing === '/') {
+        return '</'.$tag.'>';
+    }
+
+    $keptAttrs = '';
+    if (
+        !empty($allowedHtmlTags[$tag])
+        && preg_match_all(
+            '#([a-z][a-z0-9:_-]*)\s*(?:=\s*("[^"]*"|\'[^\']*\'|[^\s>"\']+))?#i',
+            $attrString,
+            $attrMatches,
+            PREG_SET_ORDER
+        )
+    ) {
+        foreach ($attrMatches as $attr) {
+            $name = strtolower($attr[1]);
+            if (empty($allowedHtmlTags[$tag][$name])) {
+                continue;
             }
 
-            if ($closing === '/') {
-                return '</'.$tag.'>';
+            if (!isset($attr[2])) {
+                $keptAttrs .= ' '.$name;
+                continue;
             }
 
-            $keptAttrs = '';
-            if (
-                !empty($allowedHtmlTags[$tag])
-                && preg_match_all(
-                    '#([a-z][a-z0-9:_-]*)\s*(?:=\s*("[^"]*"|\'[^\']*\'|[^\s>]+))?#i',
-                    $attrString,
-                    $attrMatches,
-                    PREG_SET_ORDER
-                )
-            ) {
-                foreach ($attrMatches as $attr) {
-                    $name = strtolower($attr[1]);
-                    if (empty($allowedHtmlTags[$tag][$name])) {
-                        continue;
-                    }
-
-                    $value = isset($attr[2]) ? $attr[2] : '';
-
-                    // Drop URL attributes whose value uses a dangerous scheme.
-                    if ($value !== '' && in_array($name, $urlAttributes, true)) {
-                        // Normalize (unquote, decode entities, remove whitespace/control chars
-                        // that could hide the scheme) only to run the check.
-                        $normalized = strtolower(
-                            preg_replace('/[\s\x00-\x20]+/', '', html_entity_decode(trim($value, '"\''), ENT_QUOTES))
-                        );
-                        if (preg_match('#^(?:javascript|data|vbscript):#', $normalized)) {
-                            continue;
-                        }
-                    }
-
-                    $keptAttrs .= $value !== '' ? " {$name}={$value}" : " {$name}";
-                }
+            $value = $attr[2];
+            if ($value[0] === '"' || $value[0] === '\'') {
+                $value = substr($value, 1, -1);
             }
 
-            $selfClose = $selfClosing === '/' ? ' /' : '';
+            // Drop URL attributes whose value uses a dangerous scheme.
+            if (in_array($name, $urlAttributes, true) && acym_hasDangerousUrlScheme($value)) {
+                continue;
+            }
 
-            return '<'.$tag.$keptAttrs.$selfClose.'>';
+            $keptAttrs .= ' '.$name.'="'.acym_escape($value).'"';
+        }
+    }
+
+    $selfClose = $selfClosing === '/' ? ' /' : '';
+
+    return '<'.$tag.$keptAttrs.$selfClose.'>';
+}
+
+/**
+ * Removes active content (scripts, event handlers, dangerous URLs, embedded frames) from an email HTML written by a non admin user
+ */
+function acym_filterEmailHtml(string $html): string
+{
+    if ($html === '' || acym_hasAdminPermissions()) {
+        return $html;
+    }
+
+    $forbiddenTags = 'script|iframe|object|embed|applet|frameset|frame|base|animate|set';
+    $filtered = preg_replace('#<(script|iframe|object|applet|frameset)\b[^>]*>.*?</\1\s*>#is', '', $html);
+    if ($filtered !== null) {
+        $filtered = preg_replace('#</?('.$forbiddenTags.')\b[^>]*>#i', '', $filtered);
+    }
+
+    if ($filtered !== null) {
+        $filtered = preg_replace_callback('#<[a-z][a-z0-9:-]*(?:[^>"\']|"[^"]*"|\'[^\']*\')*+>#i', 'acym_filterEmailHtmlTag', $filtered);
+    }
+
+    // A regex failure (backtrack limit on a huge body) must not keep the unfiltered HTML
+    return $filtered ?? acym_stripTags($html);
+}
+
+function acym_filterEmailVersions(array $versions): array
+{
+    foreach ($versions as $code => $version) {
+        if (is_array($version) && isset($version['content'])) {
+            $versions[$code]['content'] = acym_filterEmailHtml((string)$version['content']);
+        }
+    }
+
+    return $versions;
+}
+
+function acym_filterEmailHtmlTag(array $tag): string
+{
+    $tag = (string)preg_replace('#([\s/"\'])on[a-z0-9_-]*\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]*)#i', '$1', $tag[0]);
+
+    return (string)preg_replace_callback(
+        '#([\s/"\'])(href|src|action|formaction|xlink:href|background|poster)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]*)#i',
+        static function (array $attr): string {
+            $value = trim($attr[3], '"\'');
+            $isInlineImage = strtolower($attr[2]) === 'src' && preg_match('#^\s*data:image/#i', $value) === 1;
+            if ($isInlineImage || !acym_hasDangerousUrlScheme($value)) {
+                return $attr[0];
+            }
+
+            return $attr[1].$attr[2].'="#"';
         },
-        $text
+        $tag
     );
+}
+
+function acym_isValidCssColor(string $color): bool
+{
+    return preg_match('/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|transparent)$/i', $color) === 1;
+}
+
+function acym_hasDangerousUrlScheme(string $url): bool
+{
+    // Decode entities and remove whitespace/control chars that could hide the scheme.
+    $decoded = preg_replace_callback(
+        '/&#(x[0-9a-f]+|[0-9]+);?/i',
+        static function (array $m): string {
+            $code = strtolower($m[1][0]) === 'x' ? (int)hexdec(substr($m[1], 1)) : (int)$m[1];
+
+            return $code < 128 ? chr($code) : '';
+        },
+        $url
+    );
+    $normalized = strtolower(preg_replace('/[\s\x00-\x20]+/', '', html_entity_decode($decoded, ENT_QUOTES | ENT_HTML5)));
+
+    return preg_match('#^(?:javascript|data|vbscript):#', $normalized) === 1;
 }
 
 /**
@@ -112,6 +205,10 @@ function acym_escapeUrl(?string $url): string
 
     if (empty($url)) {
         return '';
+    }
+
+    if (acym_hasDangerousUrlScheme($url)) {
+        return '#';
     }
 
     if (0 !== stripos($url, 'mailto:')) {
@@ -331,6 +428,21 @@ function acym_noCache(): void
     acym_header('Expires: Wed, 17 Sep 1975 21:32:10 GMT');
 }
 
+function acym_connectionSettingsChanged(array $submitted, array $stored): bool
+{
+    foreach ($stored as $key => $value) {
+        if (!isset($submitted[$key]) || (empty($submitted[$key]) && empty($value))) {
+            continue;
+        }
+
+        if (strcasecmp(trim((string)$submitted[$key]), trim((string)$value)) !== 0) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 function acym_conditionsContainRestrictedFilter($data): bool
 {
     if (!is_array($data)) {
@@ -338,7 +450,11 @@ function acym_conditionsContainRestrictedFilter($data): bool
     }
 
     foreach ($data as $key => $value) {
-        if ($key === 'sqladvanced' && is_array($value) && (!empty($value['query']) || !empty($value['conn_host']))) {
+        $filterName = strtolower((string)$key);
+        if ($filterName === 'sqladvanced' && is_array($value) && (!empty($value['query']) || !empty($value['conn_host']))) {
+            return true;
+        }
+        if (in_array($filterName, ['import', 'universalfilter'], true) && is_array($value) && !empty($value['conn_table'])) {
             return true;
         }
         if (is_array($value) && acym_conditionsContainRestrictedFilter($value)) {
@@ -505,6 +621,57 @@ function acym_isLicenseValidWeekly(): bool
     }
 
     return $expirationDate >= time();
+}
+
+function acym_getAutologinAllowedGroups(): array
+{
+    $defaultGroups = ACYM_CMS === 'joomla' ? '2' : 'subscriber,customer';
+
+    return array_filter(explode(',', (string)acym_config()->get('autologin_groups', $defaultGroups)), 'strlen');
+}
+
+function acym_isAutologinAllowedForUser(int $cmsId): bool
+{
+    $userGroups = acym_getGroupsByUser($cmsId, false);
+    if (empty($userGroups)) {
+        return false;
+    }
+
+    return empty(array_diff(array_map('strval', $userGroups), acym_getAutologinAllowedGroups()));
+}
+
+/**
+ * The OAuth state carries the form token so the provider gives it back to us, the authorization code can then only be
+ * redeemed by the administrator who started the authentication.
+ */
+function acym_getOauthState(bool $isSmtp): string
+{
+    return 'acymailing'.($isSmtp ? 'smtp' : 'bounce').'|'.acym_getFormToken();
+}
+
+function acym_getOauthRedirectUrl(string $state, string $code): string
+{
+    $authTypes = [
+        'acymailingsmtp' => 'smtp',
+        'acymailingbounce' => 'bounce',
+    ];
+
+    $stateParts = explode('|', $state, 2);
+
+    if (empty($authTypes[$stateParts[0]]) || empty($stateParts[1])) {
+        return '';
+    }
+
+    $tokenName = strtok(acym_getFormToken(), '=');
+    $tokenParts = explode('=', $stateParts[1], 2);
+
+    if (count($tokenParts) !== 2 || $tokenParts[0] !== $tokenName) {
+        return '';
+    }
+
+    $token = $tokenName.'='.urlencode($tokenParts[1]);
+
+    return acym_completeLink('configuration&auth_type='.$authTypes[$stateParts[0]].'&code='.urlencode($code).'&'.$token, false, true);
 }
 
 /**

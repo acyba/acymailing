@@ -108,7 +108,7 @@ jQuery(function ($) {
                                 $check.addClass('acym_clickable').attr('data-iframe', result.data.url + '&lang=' + result.data.lang);
                                 acym_helperModal.initModal();
                             } else if (nbTesterCalls > 5) {
-                                $check.next('.acym_check_results').html(data.title);
+                                $check.next('.acym_check_results').text(data.title);
                                 $check.addClass('acym_clickable').on('click', function () {
                                     $(this).next('.acym_check_results').slideToggle();
                                 });

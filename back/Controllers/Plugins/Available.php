@@ -29,24 +29,25 @@ trait Available
         if (empty($pluginFromUpdate)) {
             acym_checkToken();
             $this->isLatestAcyMailingVersion();
-            $plugin = acym_getVar('array', 'plugin');
-        } else {
-            $plugins = acym_fileGetContent(ACYM_UPDATEME_API_URL.'public/addons');
-            $plugins = @json_decode($plugins, true);
-            if (empty($plugins)) {
-                $this->handleError('ACYM_ISSUE_WHILE_INSTALLING', $ajax);
-            }
+            $requestedPlugin = acym_getVar('array', 'plugin');
+            $pluginFromUpdate = empty($requestedPlugin['file_name']) ? '' : (string)$requestedPlugin['file_name'];
+        }
 
-            foreach ($plugins as $onePlugin) {
-                if ($pluginFromUpdate === $onePlugin['file_name']) {
-                    $plugin = $onePlugin;
-                    break;
-                }
-            }
+        $plugins = acym_fileGetContent(ACYM_UPDATEME_API_URL.'public/addons');
+        $plugins = @json_decode($plugins, true);
+        if (empty($plugins)) {
+            return $this->handleError('ACYM_ISSUE_WHILE_INSTALLING', $ajax);
+        }
 
-            if (empty($plugin)) {
-                return acym_translation('ACYM_ADD_ON_NOT_FOUND');
+        foreach ($plugins as $onePlugin) {
+            if ($pluginFromUpdate === $onePlugin['file_name']) {
+                $plugin = $onePlugin;
+                break;
             }
+        }
+
+        if (empty($plugin)) {
+            return $this->handleError('ACYM_ADD_ON_NOT_FOUND', $ajax);
         }
 
         $pluginClass = new PluginClass();

@@ -454,7 +454,7 @@ function acym_pieChart(array $data = [], string $class = '', string $topLabel = 
             }
             $data[$itemId] = (float)$item['value'];
             $allLabelsArray[] = $item['label'];
-            $colors[] = $item['color'];
+            $colors[] = acym_getSafeChartColor((string)$item['color'], $position);
             $position++;
         }
 
@@ -525,16 +525,18 @@ function acym_pieChart(array $data = [], string $class = '', string $topLabel = 
                         const numbers = dataSets[0].data;
                         const labels = chart.data.labels;
                         const text = [];
+                        const escapedLabel = document.createElement('div');
 
                         if (colors.length !== labels.length) {
                             return '';
                         }
 
                         for (let i = 0 ; i < labels.length ; i++) {
+                            escapedLabel.textContent = labels[i];
                             text.push(`
 								<div class="acym_chart_pie_labels">
 									<div class="acym_chart_pie_labels_circle" style="background-color: ${colors[i]}"></div>
-									${labels[i]} (${numbers[i]})
+									${escapedLabel.innerHTML} (${numbers[i]})
 								</div>`);
                         }
 
@@ -579,7 +581,7 @@ function acym_displayBarChart(array $data = [], string $topLabel = ''): void
         }
         $data[$itemId] = (float)$item['value'];
         $allLabelsArray[] = $item['label'];
-        $colors[] = $item['color'];
+        $colors[] = acym_getSafeChartColor((string)$item['color'], $position);
         $position++;
     }
 
@@ -635,15 +637,17 @@ function acym_displayBarChart(array $data = [], string $topLabel = ''): void
                         let numbers = dataSets[0].data;
                         let labels = chart.data.labels;
                         let text = [];
+                        const escapedLabel = document.createElement('div');
 
                         if (colors.length !== labels.length) {
                             return '';
                         }
 
                         for (let i = 0 ; i < labels.length ; i++) {
+                            escapedLabel.textContent = labels[i];
                             text.push(`<div class="acym_chart_pie_labels">
                             	<div class="acym_chart_pie_labels_circle" style="background-color: ${colors[i]}"></div>
-                            	${labels[i]} (${numbers[i]}%)
+                            	${escapedLabel.innerHTML} (${numbers[i]}%)
                             	</div>`);
                         }
 
@@ -703,4 +707,9 @@ function acym_getChartColor(int $position): string
     ];
 
     return $colors[$position % 11];
+}
+
+function acym_getSafeChartColor(string $color, int $position): string
+{
+    return acym_isValidCssColor($color) ? $color : acym_getChartColor($position);
 }

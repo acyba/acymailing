@@ -25,8 +25,7 @@ function acym_dump($arg, bool $ajax = false, array $options = []): void
     $result = ob_get_clean();
 
     if ($ajax) {
-        $logsPath = ACYM_ROOT.ACYM_LOGS_FOLDER.'debug.log';
-        acym_createDir(dirname($logsPath), true, true);
+        $logsPath = acym_getLogPath('debug.log', true);
 
         if (($options['clear_file'] ?? false) === true) {
             file_put_contents($logsPath, '');

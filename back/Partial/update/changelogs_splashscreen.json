@@ -1,26 +1,42 @@
 {
-    "max_version": "11.1.0",
+    "max_version": "11.2.0",
     "splash_content": [
         {
-            "menu_title": "General",
-            "menu_icon": "acymicon-star",
-            "title": "SEE THE GENERAL CHANGES",
+            "menu_title": "Improvements",
+            "menu_icon": "acymicon-paint-format",
+            "title": "IMPROVEMENTS IN THIS VERSION",
             "articles": [
                 {
-                    "title": "Native date picker",
-                    "desc": "We replaced the date picker with the default html date picker to improve the user experience, the accessibility and performance."
+                    "title": "Security tightening",
+                    "desc": "Security issues have been fixed and parts of the code has been hardened to better follow our coding standards."
                 },
                 {
-                    "title": "Tracking preferences checkbox",
-                    "desc": "We added on the profile edition (front-end), a checkbox available for all users to manage their tracking preferences."
+                    "title": "Sending domains transfer",
+                    "desc": "[sending service] When switching to another license, your sending domains are now automatically moved to this new license."
                 },
                 {
-                    "title": "Lighter installation package",
-                    "desc": "Development files are no longer included in the third-party libraries shipped with the package, resulting in a lighter and cleaner installation."
+                    "title": "User profile design",
+                    "desc": "We improved the coherence of the design of the user profile page."
                 },
                 {
-                    "title": "Website default language",
-                    "desc": "Newsletters now use the website default language instead of the administrator language for dynamic tags like {date:X}, the 'Read more' text and the default templates."
+                    "title": "Missing unsubscribe link",
+                    "desc": "A notification message has been added when queueing an email without an unsubscribe link when using our sending service."
+                },
+                {
+                    "title": "Gmail and Outlook renewal",
+                    "desc": "The automatic tasks now keep your Gmail and Outlook authentication alive for the sending and the bounce handling, even on websites using them rarely, and warn you in the automatic tasks report if it could not be renewed."
+                },
+                {
+                    "title": "Anonymous tracking statistics",
+                    "desc": "Statistics are now shown as total numbers instead of percentages when the anonymous tracking option is enabled."
+                },
+                {
+                    "title": "Gmail and Outlook login",
+                    "desc": "The Gmail and Outlook authentications do not display an error after succeeding anymore, are protected against forged requests and pre-select the configured account. The misleading \"port 465 is closed\" warning is not displayed for Outlook anymore."
+                },
+                {
+                    "title": "Unsubscriptions tab performance",
+                    "desc": "The \"Unsubscriptions\" tab of a list opens again on websites with a large history: the unsubscribe reasons have now better performance."
                 }
             ]
         },
@@ -30,44 +46,20 @@
             "title": "THE FIXES INCLUDED IN THIS VERSION",
             "articles": [
                 {
-                    "title": "Custom fields security",
-                    "desc": "Security for some custom fields has been enhanced."
+                    "title": "Statistics after bounce deletion",
+                    "desc": "The detailed statistics of a campaign are displayed again when a subscriber was deleted by the \"Action after the maximum number of tries\" bounce option. The failed sending was recorded after the subscriber deletion, which left statistics attached to a subscriber that no longer existed."
                 },
                 {
-                    "title": "Mailbox actions security",
-                    "desc": "A security issue related to a very specific scenario has been fixed in the mailbox actions."
+                    "title": "Social icons on Windows",
+                    "desc": "The social media icons imported in the editor are displayed again in the received emails on Windows servers. Their address contained backslashes, the existing emails and templates are fixed automatically during the update."
                 },
                 {
-                    "title": "File upload error message",
-                    "desc": "We fixed the error message displayed when uploading a file of a non-accepted type that showed raw HTML instead of a readable message."
+                    "title": "Do not remind me link",
+                    "desc": "The do not remind me link has been fixed in the header notifications."
                 },
                 {
-                    "title": "Links in form texts",
-                    "desc": "We have fixed the display of links added in subscription form texts and custom fields that were removed on display."
-                },
-                {
-                    "title": "List-Unsubscribe header",
-                    "desc": "We fixed the List-Unsubscribe header so one-click unsubscribe works again."
-                },
-                {
-                    "title": "HTML characters in translations",
-                    "desc": "Some translations were not properly replacing HTML characters."
-                },
-                {
-                    "title": "Lower case imported emails",
-                    "desc": "Imported email addresses are now always stored in lower case, preventing case sensitive duplicates and subscriptions or custom fields being silently skipped during an import."
-                },
-                {
-                    "title": "Empty date columns on import",
-                    "desc": "Importing users with an empty date column (like the last open or last click date) no longer triggers a database error, the value is now stored as empty."
-                },
-                {
-                    "title": "Campaign creation access error",
-                    "desc": "An 'Access denied for this email' error has been fixed when creating a campaign from the dashboard while the favorite template had been deleted."
-                },
-                {
-                    "title": "Listing action buttons",
-                    "desc": "The action buttons now work again on the follow-up, automation and mailbox action listings, where the duplicate buttons silently reloaded the page without doing the action asked and the statistics button did nothing when clicked."
+                    "title": "Automatic only sending",
+                    "desc": "The manual send process is no longer allowed when the \"Automatic only\" option is selected in the configuration."
                 }
             ]
         },
@@ -77,23 +69,12 @@
             "title": "WHAT CHANGED FOR JOOMLA",
             "articles": [
                 {
-                    "title": "Joomla contacts import",
-                    "desc": "We fixed the importing of Joomla contacts that could fail due to a case sensitive issue."
+                    "title": "Internal URLs indexing",
+                    "desc": "Search engines no longer index internal AcyMailing URLs: the AJAX URL printed in pages showing an AcyMailing menu item (profile, lists, archive...) now redirects to the homepage when opened directly."
                 },
                 {
-                    "title": "DP Calendar menu item",
-                    "desc": "[add-ons] We added an option to specify the menu item to use for DP Calendar event links."
-                }
-            ]
-        },
-        {
-            "menu_title": "WordPress",
-            "menu_icon": "acymicon-wordpress",
-            "title": "WHAT CHANGED FOR WORDPRESS",
-            "articles": [
-                {
-                    "title": "Multilingual form 404",
-                    "desc": "The subscription form no longer returns a 404 error when submitted from a secondary language on multilingual websites using Polylang or WPML."
+                    "title": "Front-end campaign editing",
+                    "desc": "Editing a campaign from the front-end no longer creates a new campaign or denies access when leaving the \"Choose a template\" step."
                 }
             ]
         }

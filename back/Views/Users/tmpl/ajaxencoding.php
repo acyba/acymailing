@@ -5,6 +5,7 @@
 use AcyMailing\Classes\FieldClass;
 use AcyMailing\Classes\UserClass;
 use AcyMailing\Helpers\EncodingHelper;
+use AcyMailing\Helpers\ImportHelper;
 
 $encodingHelper = new EncodingHelper();
 $fieldClass = new FieldClass();
@@ -174,6 +175,12 @@ $nbLines = count($this->lines);
         if (acym_isAdmin()) {
             $fields['listids'] = 'listids';
             $fields['listname'] = 'listname';
+        } else {
+            $fields = array_filter(
+                $fields,
+                fn($value) => is_numeric($value) || in_array($value, ImportHelper::FRONT_ALLOWED_COLUMNS, true),
+                ARRAY_FILTER_USE_KEY
+            );
         }
 
         $cleanFields = [];

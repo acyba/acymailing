@@ -12,6 +12,7 @@ use AcyMailing\Controllers\UsersController;
 use AcyMailing\Helpers\CaptchaHelper;
 use AcyMailing\Helpers\EntitySelectHelper;
 use AcyMailing\Helpers\ExportHelper;
+use AcyMailing\Helpers\SecurityHelper;
 use AcyMailing\Helpers\ToolbarHelper;
 use AcyMailing\Helpers\UserHelper;
 use AcyMailing\Core\AcymParameter;
@@ -49,6 +50,18 @@ class FrontusersController extends UsersController
 
     }
 
+
+    private function isIdentifiedBySessionOnly(?object $user): bool
+    {
+        foreach (['userId' => 'userKey', 'user_id' => 'user_key', 'id' => 'key'] as $idName => $keyName) {
+            $key = (string)acym_getVar('string', $keyName, '');
+            if (!empty($user->key) && acym_getVar('int', $idName, 0) === (int)$user->id && $key !== '' && hash_equals((string)$user->key, $key)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private function displayMessage(string $message, bool $ajax, string $type = 'error'): void
     {
@@ -157,7 +170,7 @@ class FrontusersController extends UsersController
         $msgtype = 'success';
         if (empty($myuser->confirmed) && $this->config->get('require_confirmation', 1) == 1) {
             if ($userClass->confirmationSentSuccess || empty($userClass->confirmationSentError)) {
-                $msg = acym_stripTags(acym_getVar('string', 'confirmation_message', ''));
+                $msg = acym_escapeHtml(acym_stripTags(acym_getVar('string', 'confirmation_message', '')));
                 if (empty($msg)) {
                     $msg = 'ACYM_CONFIRMATION_SENT';
                 }
@@ -169,7 +182,7 @@ class FrontusersController extends UsersController
             }
         } else {
             if ($userClass->subscribed) {
-                $msg = acym_stripTags(acym_getVar('string', 'confirmation_message', ''));
+                $msg = acym_escapeHtml(acym_stripTags(acym_getVar('string', 'confirmation_message', '')));
                 if (empty($msg)) {
                     $msg = 'ACYM_SUBSCRIPTION_OK';
                 }
@@ -194,17 +207,21 @@ class FrontusersController extends UsersController
             $replace['{user:'.$oneProp.'}'] = $canReadStoredValues ? ($myuser->$oneProp ?? '') : '';
         }
 
-        $msg = str_replace(array_keys($replace), $replace, acym_translation($msg));
+        $msg = str_replace(array_keys($replace), array_map('acym_escapeHtml', $replace), acym_translation($msg));
 
         if ($ajax) {
             //Make sure the message has a valid format for Ajax... so the user can customize it the way he wants without breaking anything
             $msg = str_replace(["\n", "\r", '"', '\\'], [' ', ' ', "'", '\\\\'], $msg);
+            if (!headers_sent()) {
+                header('Content-Type: application/json; charset=utf-8');
+            }
             echo json_encode(
                 [
                     'message' => $msg,
                     'type' => $msgtype,
                     'code' => $code,
-                ]
+                ],
+                JSON_HEX_TAG
             );
             exit;
         } else {
@@ -392,6 +409,17 @@ class FrontusersController extends UsersController
             $this->displayMessage(acym_translationSprintf('ACYM_SUB_NOT_IN_LIST', $email), $ajax);
         }
 
+        if (!empty($user) && $this->isIdentifiedBySessionOnly($user)) {
+            if ($ajax) {
+                $userClass->sendIdentification((int)$alreadyExists->id);
+                $this->displayMessage('ACYM_IDENTIFICATION_SENT', $ajax, 'success');
+            }
+
+            $this->unsubscribePage($alreadyExists);
+
+            return;
+        }
+
         $fromModuleOrWidget = acym_getVar('string', 'acysubmode', '');
         if ((!empty($fromModuleOrWidget) && in_array($fromModuleOrWidget, ['form_acym', 'mod_acym', 'widget_acym'])) || $ajax || !$redirectToUnsubPage || !empty($direct)) {
             $this->unsubscribeDirectly($alreadyExists, $ajax);
@@ -414,7 +442,7 @@ class FrontusersController extends UsersController
         $userClass = new UserClass();
         $user = $userClass->identify(true, 'userId', 'userKey');
 
-        if (empty($user->id)) {
+        if (empty($user->id) || $this->isIdentifiedBySessionOnly($user)) {
             $this->displayMessage('ACYM_USER_NOT_FOUND', $ajax);
         }
 
@@ -509,9 +537,9 @@ class FrontusersController extends UsersController
         $userClass->unsubscribe([$user->id], $lists);
     }
 
-    private function redirectUnsubWorked(): void
+    private function redirectUnsubWorked(string $message = 'ACYM_SUBSCRIPTION_UPDATED_OK'): void
     {
-        acym_enqueueMessage(acym_translation('ACYM_SUBSCRIPTION_UPDATED_OK'));
+        acym_enqueueMessage(acym_translation($message));
         $redirectUrl = $this->getRequestRedirect('redirectunsub');
         if (empty($redirectUrl)) {
             $redirectUrl = $this->config->get('unsub_redirect_url', '');
@@ -712,7 +740,7 @@ class FrontusersController extends UsersController
         // We identify the user
         $userClass = new UserClass();
         $user = $userClass->identify(true, 'userId', 'userKey');
-        if (empty($user)) {
+        if (empty($user) || $this->isIdentifiedBySessionOnly($user)) {
             acym_enqueueMessage(acym_translation('ACYM_USER_NOT_FOUND'), 'error');
             acym_redirect(acym_rootURI());
 
@@ -883,6 +911,12 @@ class FrontusersController extends UsersController
         // Get the current user and his subscription
         $userClass = new UserClass();
         $user = $userClass->identify(true);
+
+        // The key is printed in the form, but not needed when the user is logged in
+        if (!empty($user) && acym_getVar('string', 'key', '') === '') {
+            $user->key = '';
+        }
+
         if (empty($user)) {
             $listClass = new ListClass();
             $subscription = $listClass->getAll('id');
@@ -1031,7 +1065,7 @@ class FrontusersController extends UsersController
 
         if (acym_getVar('int', 'profile_page', 0) === 1) {
             if ($status) {
-                $this->redirectUnsubWorked();
+                $this->redirectUnsubWorked('ACYM_PROFILE_UPDATED_OK');
             }
 
             acym_enqueueMessage(empty($userClass->errors) ? acym_translation('ACYM_ERROR_SAVING') : implode('<br/>', $userClass->errors), 'error');
@@ -1046,7 +1080,7 @@ class FrontusersController extends UsersController
             } elseif ($userClass->newUser) {
                 $this->displayMessage('ACYM_SUBSCRIPTION_OK', true, 'success');
             } else {
-                $this->displayMessage('ACYM_SUBSCRIPTION_UPDATED_OK', true, 'success');
+                $this->displayMessage(acym_getVar('int', 'acyprofile', 0) === 1 ? 'ACYM_PROFILE_UPDATED_OK' : 'ACYM_SUBSCRIPTION_UPDATED_OK', true, 'success');
             }
         } elseif (!empty($userClass->errors)) {
             $this->displayMessage(implode('<br/>', $userClass->errors), true);
@@ -1086,17 +1120,9 @@ class FrontusersController extends UsersController
             ],
         ];
 
-        $tempFolder = ACYM_MEDIA.'tmp'.DS;
-        acym_createArchive($tempFolder.'export_data_user_'.$user->id, $exportFiles);
-
         $exportHelper = new ExportHelper();
         $exportHelper->setDownloadHeaders('export_data_user_'.$user->id, 'zip');
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- Downloading a file, better than WP functions for memory handling.
-        readfile($tempFolder.'export_data_user_'.$user->id.'.zip');
-
-        // Avoid issue when user cancels the download
-        ignore_user_abort(true);
-        acym_deleteFile($tempFolder.'export_data_user_'.$user->id.'.zip');
+        echo acym_createArchiveBuffer($exportFiles);
         exit;
     }
 
@@ -1128,6 +1154,13 @@ class FrontusersController extends UsersController
             if (!is_array($messages)) {
                 $messages = [$messages];
             }
+
+            $messages = array_map(
+                static function ($message): string {
+                    return acym_escapeHtmlWithAllowedTags((string)$message, SecurityHelper::ALLOWED_HTML_MESSAGE);
+                },
+                $messages
+            );
 
             $output .= '<div class="acym_callout acym__callout__front__'.acym_escape($type).'" role="alert">';
             $output .= '<div>'.implode(' ', $messages).'</div>';

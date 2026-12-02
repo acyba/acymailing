@@ -8,15 +8,12 @@ trait Queue
     {
         acym_checkToken();
 
-        $path = trim(html_entity_decode($this->config->get('cron_savepath')));
-        if (!preg_match('#^[a-z0-9/_\-{}]*\.log$#i', $path)) {
+        $reportPath = acym_getCronReportPath();
+        if (empty($reportPath)) {
             acym_enqueueMessage(acym_translation('ACYM_WRONG_LOG_NAME'), 'error');
 
             return;
         }
-
-        $path = str_replace(['{year}', '{month}'], [gmdate('Y'), gmdate('m')], $this->config->get('cron_savepath'));
-        $reportPath = acym_cleanPath(ACYM_ROOT.$path);
 
         if (is_file($reportPath)) {
             $result = acym_deleteFile($reportPath);
@@ -36,15 +33,12 @@ trait Queue
     {
         acym_noCache();
 
-        $path = trim(html_entity_decode($this->config->get('cron_savepath')));
-        if (!preg_match('#^[a-z0-9/_\-{}]*\.log$#i', $path)) {
+        $reportPath = acym_getCronReportPath();
+        if (empty($reportPath)) {
             acym_display(acym_translation('ACYM_WRONG_LOG_NAME'), 'error');
 
             return;
         }
-
-        $path = str_replace(['{year}', '{month}'], [gmdate('Y'), gmdate('m')], $path);
-        $reportPath = acym_cleanPath(ACYM_ROOT.$path);
 
         if (file_exists($reportPath) && !is_dir($reportPath)) {
             try {

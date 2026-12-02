@@ -65,7 +65,11 @@ class EncodingHelper extends AcymObject
         }
 
         if (function_exists('mb_convert_encoding')) {
-            return mb_convert_encoding($data, $outputCharset, $inputCharset);
+            try {
+                return mb_convert_encoding($data, $outputCharset, $inputCharset);
+            } catch (\Throwable $e) {
+                return $data;
+            }
         }
 
         if ($inputCharset === 'UTF-8' && $outputCharset === 'ISO-8859-1') {

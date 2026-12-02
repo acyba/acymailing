@@ -217,6 +217,7 @@ trait Edition
             }
 
             if (!empty($mailId)) {
+                acym_checkToken();
                 $campaignClass->resetAbTestVersion($campaignId);
             }
 
@@ -601,9 +602,9 @@ trait Edition
         $campaignClass = new CampaignClass();
         $mailClass = new MailClass();
         $formData = acym_getVar('array', 'mail', []);
-        $versions = acym_getVar('array', 'versions', [], 'REQUEST', ACYM_ALLOWRAW);
+        $versions = acym_filterEmailVersions(acym_getVar('array', 'versions', [], 'REQUEST', ACYM_ALLOWRAW));
         $versionType = acym_getVar('string', 'version_type', '');
-        $allowedFields = acym_getColumns('mail');
+        $allowedFields = array_diff(acym_getColumns('mail'), ['id', 'creator_id', 'parent_id', 'type']);
         $campaignId = acym_getVar('int', 'campaignId', 0);
         $campaignType = acym_getVar('string', 'campaign_type', 'now');
 
@@ -654,7 +655,7 @@ trait Edition
 
         if (empty($mail->subject)) $mail->subject = acym_translation('ACYM_EMAIL_SUBJECT');
 
-        $mail->body = acym_getVar('string', 'editor_content', '', 'REQUEST', ACYM_ALLOWRAW);
+        $mail->body = acym_filterEmailHtml(acym_getVar('string', 'editor_content', '', 'REQUEST', ACYM_ALLOWRAW));
         $mail->settings = acym_getVar('string', 'editor_settings', '', 'REQUEST', ACYM_ALLOWRAW);
         $mail->stylesheet = acym_getVar('string', 'editor_stylesheet', '', 'REQUEST', ACYM_ALLOWRAW);
         $mail->headers = acym_getVar('string', 'editor_headers', '', 'REQUEST', ACYM_ALLOWRAW);
@@ -778,6 +779,9 @@ trait Edition
         if (empty($allListsUnselected)) {
             $allListsUnselected = [];
         }
+        $listClass = new ListClass();
+        $listClass->onlyManageableLists($allLists);
+        $listClass->onlyManageableLists($allListsUnselected);
         $campaignId = acym_getVar('int', 'campaignId');
         $addSegmentStep = acym_getVar('int', 'add_segment_step');
 
@@ -792,7 +796,7 @@ trait Edition
         if ((!$currentCampaign->sent || $currentCampaign->active) && !empty($currentCampaign->mail_id)) {
             $campaignClass->manageListsToCampaign($allLists, $currentCampaign->mail_id, $allListsUnselected);
             if (acym_getVar('string', 'nextstep', '') === 'listing') {
-                acym_enqueueMessage(acym_translationSprintf('ACYM_LIST_IS_SAVED', $currentCampaign->name));
+                acym_enqueueMessage(acym_translationSprintf('ACYM_LIST_IS_SAVED', acym_escapeHtml($currentCampaign->name)));
             }
         }
 
@@ -884,6 +888,7 @@ trait Edition
         $sendingDate = acym_getVar('string', 'sendingDate');
         $sendingType = acym_getVar('string', 'sending_type', CampaignClass::SENDING_TYPE_NOW);
         $sendingParams = acym_getVar('array', 'sending_params', []);
+        unset($sendingParams['number_generated'], $sendingParams['trigger_text']);
         $specificSendingParams = [];
         $isScheduled = CampaignClass::SENDING_TYPE_SCHEDULED === $sendingType;
 
@@ -898,8 +903,12 @@ trait Edition
         }
 
         if (CampaignClass::SENDING_TYPE_AUTO === $sendingType) {
+            $triggers = [];
+            $fakeSettings = [];
+            acym_trigger('onAcymDeclareTriggers', [&$triggers, &$fakeSettings], 'plgAcymTime');
+
             $triggerType = acym_getVar('string', 'acym_triggers', '');
-            if (empty($triggerType)) {
+            if (empty($triggerType) || !array_key_exists($triggerType, $triggers['classic'])) {
                 acym_enqueueMessage(acym_translation('ACYM_ERROR_SAVING'), 'error');
                 $this->listing();
 
@@ -924,9 +933,6 @@ trait Edition
             }
 
             // Clean old settings saved in the campaign
-            $triggers = [];
-            $fakeSettings = [];
-            acym_trigger('onAcymDeclareTriggers', [&$triggers, &$fakeSettings], 'plgAcymTime');
             $settings = array_merge(array_keys($triggers['classic']), ['trigger_type', 'need_confirm_to_send']);
             foreach ($settings as $oneSetting) {
                 unset($currentCampaign->sending_params[$oneSetting]);
@@ -955,6 +961,7 @@ trait Edition
             $currentCampaign->sending_params = [];
         }
 
+        unset($sendingParams['segment'], $specificSendingParams['segment']);
         $currentCampaign->sending_params = array_merge($currentCampaign->sending_params, $sendingParams, $specificSendingParams);
         if (!empty($currentCampaign->sending_params['admin_notification_emails']) && empty($sendingParams['admin_notification_emails'])) {
             $currentCampaign->sending_params['admin_notification_emails'] = [];

@@ -359,7 +359,7 @@ class plgAcymUniversalfilter extends AcymPlugin
 
         preg_match_all('/'.acym_getEmailRegex().'/i', $options['text'], $results);
         $allEmails = empty($results[0]) ? ['-1'] : $results[0];
-        $query->where[] = 'user.email IN ("'.implode('","', $allEmails).'")';
+        $query->where[] = 'user.email IN ('.implode(',', array_map('acym_escapeDB', $allEmails)).')';
     }
 
     public function onAcymDeclareSummary_conditions(&$automationCondition)
@@ -566,7 +566,7 @@ class plgAcymUniversalfilter extends AcymPlugin
     public function onAcymProcessFilter_import(&$query, $options, $num)
     {
         // Make sure we have the needed information
-        if (empty($options['conn_table']) || empty($options['email']) || !empty($options['countTotal'])) {
+        if (empty($options['conn_table']) || !in_array($options['conn_table'], acym_getTableList()) || empty($options['email']) || !empty($options['countTotal'])) {
             $query->where[] = '1 = 0';
 
             return;
@@ -599,7 +599,8 @@ class plgAcymUniversalfilter extends AcymPlugin
         unset($options['wherefield']);
         unset($options['operator']);
         unset($options['wherevalue']);
-        $importHelper->fieldsMap = $options;
+        $allowedFields = array_diff(acym_getColumns('user'), ['id', 'key', 'automation']);
+        $importHelper->fieldsMap = array_intersect_key($options, array_flip($allowedFields));
 
         if ($importHelper->isUserEmailIndexMissing() || !$importHelper->database(true)) {
             $query->where[] = '1 = 0';

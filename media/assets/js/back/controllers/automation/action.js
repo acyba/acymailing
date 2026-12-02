@@ -37,8 +37,8 @@ jQuery(function ($) {
 
                     if ('acy_add_queue' === actionName && 'mail_id' === optionName && '' !== optionValue) {
                         $optionField.next()
-                                    .html(actionOptions.mail_name
-                                          + '<i class="cursor-pointer acymicon-close acym__color__red acym__automation__action__reset__mail margin-left-1"></i>');
+                                    .text(actionOptions.mail_name)
+                                    .append('<i class="cursor-pointer acymicon-close acym__color__red acym__automation__action__reset__mail margin-left-1"></i>');
                         $optionField.prev().html(ACYM_JS_TXT.ACYM_EDIT_MAIL);
                     }
 

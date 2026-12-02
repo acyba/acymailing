@@ -48,6 +48,9 @@ trait EasyDigitalDownloadsInsertion
 
     public function insertionOptions(?object $defaultValues = null): void
     {
+        if (empty($defaultValues)) {
+            $defaultValues = new stdClass();
+        }
         $this->defaultValues = $defaultValues;
         $this->prepareWPCategories('download_category');
 

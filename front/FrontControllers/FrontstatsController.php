@@ -74,6 +74,14 @@ class FrontstatsController extends AcymController
 
             $device = $openingInformation['os_name'] === 'unknown' ? '' : $openingInformation['os_name'];
             $openedWith = $openingInformation['browser_name'] === 'unknown' ? '' : $openingInformation['browser_name'];
+
+            if (!preg_match('/^[\w .()+\-]*$/u', $device)) {
+                $device = '';
+            }
+
+            if (!preg_match('/^[\w .()+\-]*$/u', $openedWith)) {
+                $openedWith = '';
+            }
         }
 
         if ($anonymousStats) {

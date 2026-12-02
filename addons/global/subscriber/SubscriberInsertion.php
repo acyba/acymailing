@@ -149,14 +149,22 @@ trait SubscriberInsertion
             $fieldValue = $user->$fieldNameKey ?? '';
 
             if (strlen($fieldValue) === 0 && !empty($user->id) && !empty($fieldId)) {
-                $fieldValue = $fieldsData[$fieldId.'-'.$user->id] ?? $oneTag->default;
+                $fieldValue = $fieldsData[$fieldId.'-'.$user->id] ?? '';
             }
 
-            if (strlen($fieldValue) === 0) {
+            // Anything but the default value comes from the subscriber.
+            $filledInBySubscriber = strlen($fieldValue) > 0;
+            if (!$filledInBySubscriber) {
                 $fieldValue = $oneTag->default;
             }
 
             $fieldValue = acym_translation(nl2br(acym_escapeHtml($fieldValue)));
+
+            if ($filledInBySubscriber) {
+                // Escaped after the HTML escaping, otherwise the entities would be encoded again.
+                $fieldValue = $this->pluginHelper->escapeTagDelimiters($fieldValue);
+            }
+
             $this->pluginHelper->formatString($fieldValue, $oneTag);
             $tags[$i] = $fieldValue;
         }

@@ -55,8 +55,8 @@ trait UserAutomationFilters
             $automation = acym_translationSprintf(
                 'ACYM_FILTER_ACY_CMS_FIELD_SUMMARY',
                 $automation['acy_cmsfield']['field'],
-                $automation['acy_cmsfield']['operator'],
-                $automation['acy_cmsfield']['value']
+                acym_escapeHtml((string)$automation['acy_cmsfield']['operator']),
+                acym_escapeHtml((string)$automation['acy_cmsfield']['value'])
             );
         }
     }

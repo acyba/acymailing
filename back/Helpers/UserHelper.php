@@ -32,7 +32,7 @@ class UserHelper extends AcymObject
         $fieldsClass = new FieldClass();
         $fields = $fieldsClass->getAll('namekey');
 
-        $uploadFolder = acym_rootURI().trim(acym_cleanPath(html_entity_decode(acym_getFilesFolder(true))), DS.' ').DS;
+        $uploadFolder = trim(acym_cleanPath(html_entity_decode(acym_getFilesFolder(true))), DS.' ').DS;
         $coreFields = ['confirmation_date', 'confirmation_ip', 'language'];
 
         foreach ($user as $column => $value) {
@@ -66,11 +66,10 @@ class UserHelper extends AcymObject
 
             if (in_array($fields[$column]->type, ['gravatar', 'file'])) {
                 $userFilePath = $uploadFolder.'userfiles'.DS.$user->id.DS.$value;
-                if (file_exists(ACYM_ROOT.$userFilePath)) {
-                    $value = $userFilePath;
-                } else {
-                    $value = $uploadFolder.'userfiles'.DS.$value;
+                if (!file_exists(ACYM_ROOT.$userFilePath)) {
+                    $userFilePath = $uploadFolder.'userfiles'.DS.$value;
                 }
+                $value = acym_rootURI().str_replace(DS, '/', $userFilePath);
             }
 
             $profileData[] = [

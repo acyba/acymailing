@@ -25,8 +25,8 @@
         if (empty($version->id) || empty($data['abtest_mails'][$version->id])) continue;
 
         acym_mailContentInput(acym_absoluteURL($data['abtest_mails'][$version->id]->body), 'acym__summary-body-'.$version->code);
-        echo '<input type="hidden" id="acym__summary-subject-'.acym_escape($version->code).'" value="'.acym_escape($data['abtest_mails'][$version->id]->subject).'">';
-        echo '<input type="hidden" id="acym__summary-preview-'.acym_escape($version->code).'" value="'.acym_escape($data['abtest_mails'][$version->id]->preheader).'">';
+        echo '<input type="hidden" id="acym__summary-subject-'.acym_escape($version->code).'" value="'.acym_escape((string)$data['abtest_mails'][$version->id]->subject).'">';
+        echo '<input type="hidden" id="acym__summary-preview-'.acym_escape($version->code).'" value="'.acym_escape((string)$data['abtest_mails'][$version->id]->preheader).'">';
     }
     ?>
 </div>

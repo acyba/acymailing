@@ -52,6 +52,8 @@ class CronHelper extends AcymObject
     const SEND_REPORT_ONLY_ON_ACTION = 2;
     const SEND_REPORT_ONLY_ON_ERROR = 3;
 
+    const OAUTH_MAX_INACTIVITY = 2592000;
+
     private array $messages = [];
     private array $detailMessages = [];
     private array $emailTypes = [];
@@ -130,6 +132,7 @@ class CronHelper extends AcymObject
         $this->handleSpecificEmails();
         $this->handleFollowups();
         $this->handleMailboxActions();
+        $this->refreshOauthToken();
         $this->cleanData();
         $this->handleABTestCampaigns();
         $this->handleScenario();
@@ -140,7 +143,7 @@ class CronHelper extends AcymObject
     public function saveReport(array $messages = [], array $detailMessages = []): void
     {
         $saveReport = $this->config->get('cron_savereport');
-        $reportPath = $this->config->get('cron_savepath');
+        $reportPath = acym_getCronReportPath();
 
         if (empty($saveReport) || empty($reportPath)) {
             return;
@@ -158,10 +161,7 @@ class CronHelper extends AcymObject
             $this->detailMessages = $detailMessages;
         }
 
-        // Prepare the cron file path
-        $reportPath = str_replace(['{year}', '{month}'], [gmdate('Y'), gmdate('m')], $reportPath);
-        $reportPath = acym_cleanPath(ACYM_ROOT.trim(html_entity_decode($reportPath)));
-        acym_createDir(dirname($reportPath), true, true);
+        acym_getCronReportPath(true);
 
         $lr = "\r\n";
         // Catch warnings
@@ -625,6 +625,48 @@ class CronHelper extends AcymObject
             unset($oneMailboxAction->actions);
             $mailboxActionClass->save($oneMailboxAction);
         }
+    }
+
+    private function refreshOauthToken(): void
+    {
+        if (!$this->isDailyCron()) {
+            return;
+        }
+
+        $sendingMethod = $this->config->get('mailer_method');
+        if (in_array($sendingMethod, ['google', 'outlook']) && $this->isOauthTokenInactive($sendingMethod)) {
+            $mailerHelper = new MailerHelper();
+            $oauth = $mailerHelper->getOAuth();
+
+            if (!empty($oauth) && empty($oauth->getOauth64())) {
+                $this->addOauthRenewalError(ucfirst($sendingMethod));
+            }
+        }
+
+        $bounceServer = $this->config->get('bounce_server');
+        if (acym_level(ACYM_ENTERPRISE) && in_array($bounceServer, BounceHelper::HOSTS_NEEDING_OAUTH) && $this->isOauthTokenInactive('bounce')) {
+            $bounceHelper = new BounceHelper();
+
+            if (empty($bounceHelper->refreshToken())) {
+                $provider = $bounceServer === 'imap.gmail.com' ? 'Google' : 'Outlook';
+                $this->addOauthRenewalError($provider.' ('.acym_translation('ACYM_BOUNCE_HANDLING').')');
+            }
+        }
+    }
+
+    // A website sending or handling bounces rarely would never renew its token and would silently lose its authentication
+    private function isOauthTokenInactive(string $prefix): bool
+    {
+        $lastRenewal = (int)$this->config->get($prefix.'_access_token_expiration');
+
+        return !empty($this->config->get($prefix.'_refresh_token')) && $lastRenewal <= time() - self::OAUTH_MAX_INACTIVITY;
+    }
+
+    private function addOauthRenewalError(string $authenticationName): void
+    {
+        $this->messages[] = acym_translationSprintf('ACYM_OAUTH_TOKEN_NOT_RENEWED', $authenticationName);
+        $this->processed = true;
+        $this->errorDetected = true;
     }
 
     private function cleanData(): void

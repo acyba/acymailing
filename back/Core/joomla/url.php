@@ -82,8 +82,11 @@ function acym_getMenu()
     $menu = $menus->getActive();
 
     if (empty($menu) && !empty($Itemid)) {
-        $menus->setActive($Itemid);
         $menu = $menus->getItem($Itemid);
+        if (empty($menu) || !in_array($menu->access, Factory::getUser()->getAuthorisedViewLevels())) {
+            return null;
+        }
+        $menus->setActive($Itemid);
     }
 
     return $menu;

@@ -19,7 +19,7 @@
                 'hoveredText' => '<img acym-data-lang="'.acym_escape($language->code).'" 
                 						src="'.acym_escapeUrl(acym_getFlagByCode($language->code)).'" 
                 						alt="'.acym_escape($language->code).' flag">',
-                'textShownInTooltip' => $language->name,
+                'textShownInTooltip' => acym_escapeHtml($language->name),
             ]
         );
         echo '</div>';
@@ -29,8 +29,8 @@
         }
 
         acym_mailContentInput(acym_absoluteURL($data['multilingual_mails'][$language->code]->body), 'acym__summary-body-'.$language->code);
-        echo '<input type="hidden" id="acym__summary-subject-'.acym_escape($language->code).'" value="'.acym_escape($data['multilingual_mails'][$language->code]->subject).'">';
-        echo '<input type="hidden" id="acym__summary-preview-'.acym_escape($language->code).'" value="'.acym_escape($data['multilingual_mails'][$language->code]->preheader).'">';
+        echo '<input type="hidden" id="acym__summary-subject-'.acym_escape($language->code).'" value="'.acym_escape((string)$data['multilingual_mails'][$language->code]->subject).'">';
+        echo '<input type="hidden" id="acym__summary-preview-'.acym_escape($language->code).'" value="'.acym_escape((string)$data['multilingual_mails'][$language->code]->preheader).'">';
     }
     ?>
 </div>

@@ -18,7 +18,7 @@ const acym_editorWysidDynamic = {
     endDContentInsertion: function ($focusedElement, shortcode, previewContent, plugin, customView = false) {
         let uniqueId = this.getUniqueId($focusedElement);
 
-        shortcode = shortcode.replace(/"/g, '\\"');
+        shortcode = acym_helper.escapeHtml(shortcode);
         let style = 'position: relative; top: inherit; left: inherit; right: inherit; bottom: inherit; height: auto;';
 
         let previewTooltip = '<span class="acym__tooltip acym__dynamics__preview">' + ACYM_JS_TXT.ACYM_PREVIEW;
@@ -45,7 +45,7 @@ const acym_editorWysidDynamic = {
                               + '" style="'
                               + style
                               + '" data-plugin="'
-                              + plugin
+                              + acym_helper.escapeHtml(plugin)
                               + '">';
         insertedContent += '<td class="large-12 acym__wysid__column__element__td">' + previewTooltip;
         insertedContent += previewContent;
@@ -179,7 +179,7 @@ const acym_editorWysidDynamic = {
             url: ajaxURL,
             success: function (data) {
                 // Add the currently edited plugin type to use it when inserting the preview content
-                data += '<input type="hidden" id="currentPlugin" name="currentPlugin" value="' + plugin + '"/>';
+                data += '<input type="hidden" id="currentPlugin" name="currentPlugin" value="' + acym_helper.escapeHtml(plugin) + '"/>';
                 $pluginsOptionsContainer.html(data);
 
                 // We just added the options in the container, activate the needed JS on it

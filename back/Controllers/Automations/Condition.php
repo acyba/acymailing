@@ -26,6 +26,16 @@ trait Condition
 
         $stepAutomationId = acym_getVar('int', 'stepAutomationId');
 
+        if (acym_conditionsContainRestrictedFilter($condition) && !acym_hasAdminPermissions()) {
+            acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+
+            return [
+                'automationId' => $automationID,
+                'stepId' => $stepAutomationId,
+                'conditionId' => $conditionId,
+            ];
+        }
+
         if (!empty($conditionId)) {
             $condition['id'] = $conditionId;
         }

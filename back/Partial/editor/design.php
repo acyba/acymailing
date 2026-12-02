@@ -147,7 +147,7 @@
                 if (empty($oneZone->image)) {
                     echo '<i class="cell acymicon-dashboard"></i>';
                 } else {
-                    echo '<img class="cell saved_zone_image" alt="Logo custom zone" src="'.acym_escapeUrl(acym_rootURI().$oneZone->image).'" />';
+                    echo '<img class="cell saved_zone_image" alt="Logo custom zone" src="'.acym_escapeUrl(acym_rootURI().str_replace(DS, '/', $oneZone->image)).'" />';
                 }
                 echo '<div class="cell">'.acym_escapeHtml($oneZone->name).'</div>';
                 echo '</div>';

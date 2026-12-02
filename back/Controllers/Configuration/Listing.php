@@ -294,12 +294,16 @@ trait Listing
         $this->handleAcl($formData);
         $this->handleSelect2Fields($formData);
         $this->handleDemoSite($formData);
+        $this->handleAllowedFiles($formData);
+        $this->handleCronSavePath($formData);
         $this->handleAcyChecker($formData);
         $this->handleNewDkim($formData);
         $this->handleEmails($formData);
         $this->handleUnsubSurvey($formData);
+        $this->handleConnectionPasswords($formData);
 
         acym_trigger('onBeforeSaveConfigFields', [&$formData]);
+        $this->removeAdminOnlySettings($formData);
 
         // Don't move this line in the if, we need to do it before the save
         $licenseKeyBeforeSave = $this->config->get('license_key');
@@ -315,6 +319,92 @@ trait Listing
         $this->handleMultilingual($formData);
 
         $this->config->load();
+    }
+
+    private function removeAdminOnlySettings(array &$formData): void
+    {
+        if (acym_hasAdminPermissions()) {
+            return;
+        }
+
+        $adminOnlySettings = [
+            'wp_access',
+            'level',
+            'expirationdate',
+            'license_key',
+            'api_key',
+            'rest_api',
+            'acymailer_apikey',
+            'cron_key',
+            'cron_security',
+            'cron_savepath',
+            'uploadfolder',
+            'allowed_files',
+            'php_overrides',
+            'autologin_urls',
+            'autologin_groups',
+            'autologin_token_duration',
+            'allowed_hosts',
+            'different_admin_url_toggle',
+            'different_admin_url_value',
+            'mailer_method',
+        ];
+
+        $adminOnlyPrefixes = [
+            'acl_',
+            'acymailer_',
+            'amazon_',
+            'brevo_',
+            'elasticemail_',
+            'google_',
+            'mailgun_',
+            'outlook_',
+            'postmark_',
+            'sendgrid_',
+            'sendinblue_',
+            'sendmail_',
+            'smtp_',
+        ];
+
+        foreach (array_keys($formData) as $name) {
+            $name = (string)$name;
+            $lowerName = strtolower(trim($name));
+            if (in_array($lowerName, $adminOnlySettings, true)) {
+                unset($formData[$name]);
+                continue;
+            }
+
+            foreach ($adminOnlyPrefixes as $prefix) {
+                if (strpos($lowerName, $prefix) === 0) {
+                    unset($formData[$name]);
+                    break;
+                }
+            }
+        }
+    }
+
+    private function handleConnectionPasswords(array &$formData): void
+    {
+        $connectionSettings = [
+            'bounce_password' => ['bounce_server', 'bounce_port', 'bounce_connection', 'bounce_secured', 'bounce_certif'],
+            'smtp_password' => ['smtp_host', 'smtp_port', 'smtp_secured'],
+        ];
+
+        foreach ($connectionSettings as $passwordField => $settings) {
+            if ((isset($formData[$passwordField]) && trim($formData[$passwordField], '*') !== '') || empty($this->config->get($passwordField))) {
+                continue;
+            }
+
+            $storedSettings = [];
+            foreach ($settings as $setting) {
+                $storedSettings[$setting] = $this->config->get($setting);
+            }
+
+            if (acym_connectionSettingsChanged($formData, $storedSettings)) {
+                $formData[$passwordField] = '';
+                acym_enqueueMessage(acym_translation('ACYM_PASSWORD_CLEARED_CONNECTION_CHANGED'), 'warning');
+            }
+        }
     }
 
     private function handleReplyTo(array &$formData): void
@@ -395,6 +485,30 @@ trait Listing
         //__END__demo_
     }
 
+    private function handleAllowedFiles(array &$formData): void
+    {
+        if (!isset($formData['allowed_files'])) {
+            return;
+        }
+
+        $extensions = array_filter(array_map('trim', explode(',', strtolower($formData['allowed_files']))));
+        $extensions = array_filter($extensions, function ($extension) {
+            return preg_match('#^[a-z0-9]+$#', $extension) && !acym_isForbiddenFileExtension('file.'.$extension);
+        });
+
+        $formData['allowed_files'] = implode(',', array_unique($extensions));
+    }
+
+    private function handleCronSavePath(array &$formData): void
+    {
+        if (!isset($formData['cron_savepath']) || trim($formData['cron_savepath']) === '' || acym_isValidCronReportPath((string)$formData['cron_savepath'])) {
+            return;
+        }
+
+        unset($formData['cron_savepath']);
+        acym_enqueueMessage(acym_translation('ACYM_WRONG_LOG_NAME'), 'error');
+    }
+
     private function handleAcl(array &$formData): void
     {
         if (ACYM_PRODUCTION && acym_hasAdminPermissions()) {
@@ -422,6 +536,7 @@ trait Listing
             'multilingual_languages',
             'allowed_hosts',
             'unsub_survey',
+            'autologin_groups',
         ];
 
         if (acym_hasAdminPermissions()) {

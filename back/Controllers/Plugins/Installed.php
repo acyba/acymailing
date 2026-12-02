@@ -212,7 +212,7 @@ trait Installed
         $return['folderName'] = acym_getVar('string', 'plugin');
         $return['className'] = acym_getVar('string', 'plugin_class');
 
-        if (empty($return['folderName']) && empty($return['className'])) {
+        if (!acym_fileNameValid((string)$return['folderName'])) {
             acym_sendAjaxResponse(acym_translation('ACYM_CUSTOM_VIEW_NOT_FOUND'), [], false);
         }
 

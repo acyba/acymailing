@@ -336,6 +336,9 @@ class QueueHelper extends AcymObject
                         //We have to delete the queue now otherwise we may have problems!
                         $queueDeleteOk = $this->deleteQueue($queueDelete);
                         $queueDelete = [];
+                        //The action may delete the subscriber, and its stats with it, so they must be saved before
+                        $this->statsAdd($statsAdd);
+                        $statsAdd = [];
                         //Let's execute an action on this subscriber if we have something to do...
                         $otherMessage .= $this->failedActions((int)$oneQueue->user_id);
                     }

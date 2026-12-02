@@ -113,8 +113,8 @@ $campaignController = acym_isAdmin() ? 'campaigns' : 'frontcampaigns';
 
                             acym_tooltip(
                                 [
-                                    'hoveredText' => '<div class="cell" data-toggle="path_attachment_'.$key.'">'.$onlyFilename.'</div>',
-                                    'textShownInTooltip' => $oneAttachment['filename'],
+                                    'hoveredText' => '<div class="cell" data-toggle="path_attachment_'.intval($key).'">'.acym_escapeHtml($onlyFilename).'</div>',
+                                    'textShownInTooltip' => acym_escapeHtml($oneAttachment['filename']),
                                     'classContainer' => 'cell',
                                 ]
                             );

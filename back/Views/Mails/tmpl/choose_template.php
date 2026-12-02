@@ -5,6 +5,7 @@
 	<div class="grid-x grid-margin-x margin-top-3">
         <?php
         $campaignType = empty($data['campaign_type']) ? '' : $data['campaign_type'];
+        $abTestParam = empty($data['abtest']) ? '' : '&abtest=1';
         if (empty($data['allMails']) && empty($data['search']) && empty($data['tag']) && empty($data['status'])) { ?>
 			<div class="grid-x cell text-center">
 				<h1 class="acym__listing__empty__title cell"><?php echo acym_escapeHtml(acym_translation('ACYM_YOU_DONT_HAVE_ANY_TEMPLATE')); ?></h1>
@@ -14,7 +15,7 @@
                         acym_completeLink(
                             acym_getVar('cmd', 'ctrl').'&task=edit&step=editEmail&from=-1&type_editor=acyEditor&campaignId='.acym_escape(
                                 $data['campaignID']
-                            ).'&campaign_type='.$campaignType
+                            ).'&campaign_type='.$campaignType.$abTestParam.'&'.acym_getFormToken()
                         )
                     ); ?>"
 					   class="button expanded"
@@ -52,11 +53,8 @@
 				<div class="grid-x medium-shrink text-center cell acym__templates__choose__type-templates">
                     <?php
                     $link = acym_completeLink(
-                        acym_getVar('cmd', 'ctrl').'&task=edit&step=editEmail&from=-1&type_editor=acyEditor&campaignId='.intval($data['campaignID']).'&campaign_type='.$campaignType
+                        acym_getVar('cmd', 'ctrl').'&task=edit&step=editEmail&from=-1&type_editor=acyEditor&campaignId='.intval($data['campaignID']).'&campaign_type='.$campaignType.$abTestParam.'&'.acym_getFormToken()
                     );
-                    if (!empty($data['abtest'])) {
-                        $link .= '&abtest=1';
-                    }
                     ?>
 					<a href="<?php echo acym_escapeUrl($link); ?>"
 					   class="button"
@@ -77,11 +75,8 @@
                             $link = acym_completeLink(
                                 acym_getVar('cmd', 'ctrl').'&task=edit&step=editEmail&from='.$oneTemplate->id.'&campaignId='.intval(
                                     $data['campaignID']
-                                ).'&campaign_type='.$campaignType
+                                ).'&campaign_type='.$campaignType.$abTestParam.'&'.acym_getFormToken()
                             );
-                            if (!empty($data['abtest'])) {
-                                $link .= '&abtest=1';
-                            }
                             ?>
 							<input type="hidden"
 							       class="acym__templates__oneTpl__choose"

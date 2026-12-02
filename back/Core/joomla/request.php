@@ -160,13 +160,8 @@ function acym_asyncUrlCalls(array $urls): void
         }
         curl_multi_close($mh);
     } catch (Exception $e) {
-        $config = acym_config();
-        $reportPath = $config->get('cron_savepath');
+        $reportPath = acym_getCronReportPath(true);
         if (!empty($reportPath)) {
-            $reportPath = str_replace(['{year}', '{month}'], [gmdate('Y'), gmdate('m')], $reportPath);
-            $reportPath = acym_cleanPath(ACYM_ROOT.trim(html_entity_decode($reportPath)));
-            acym_createDir(dirname($reportPath), true, true);
-
             $lr = "\r\n";
             file_put_contents(
                 $reportPath,

@@ -103,12 +103,12 @@ class plgAcymAutomationexport extends AcymPlugin
 		</div>
 		<div class="cell xlarge-6 xxlarge-5 grid-x">
 			<label class="cell acym_vcenter margin-left-0" for="action__and__exportpath">
-                <?php echo esc_html(acym_translation('ACYM_REPORT_SAVE_TO_DESC')); ?>
+                <?php echo esc_html(acym_translation('ACYM_EXPORT_FILE_NAME_IN_LOGS_FOLDER')); ?>
 			</label>
 			<input class="cell"
 			       type="text"
 			       name="acym_action[actions][__and__][export][path]"
-			       value="<?php echo esc_url(ACYM_LOGS_FOLDER.'export_%Y_%m_%d.csv'); ?>"
+			       value="export_%Y_%m_%d.csv"
 			       id="action__and__exportpath" />
 		</div>
         <?php
@@ -116,13 +116,15 @@ class plgAcymAutomationexport extends AcymPlugin
 
     public function onAcymProcessAction_export(&$cquery, $action)
     {
-        $pathtolog = ACYM_ROOT.ACYM_LOGS_FOLDER.'export_%Y-%m-%d.csv';
-        if (!empty($action['path']) && false === strpos($action['path'], '..')) {
-            $pathtolog = $action['path'];
+        $dateTags = ['%Y', '%m', '%d', '%H', '%i', '%s'];
+        $dateParts = explode('-', date('Y-m-d-H-i-s'));
+        $defaultFileName = str_replace($dateTags, $dateParts, 'export_%Y-%m-%d.csv');
+        $fileName = empty($action['path']) ? $defaultFileName : str_replace($dateTags, $dateParts, basename(str_replace('\\', '/', $action['path'])));
+        if (!preg_match('#^[a-z0-9_\-]+\.csv$#i', $fileName)) {
+            $fileName = $defaultFileName;
         }
 
-        $dateParts = explode('-', date('Y-m-d-H-i-s'));
-        $pathtolog = ACYM_ROOT.str_replace(['%Y', '%m', '%d', '%H', '%i', '%s'], $dateParts, $pathtolog);
+        $pathtolog = acym_getLogPath($fileName, true);
 
         if (empty($action['core']) && empty($action['custom'])) {
             return '['.acym_translation('ACYM_EXPORT_SUBSCRIBERS').'] '.acym_translation('ACYM_EXPORT_SELECT_FIELD');

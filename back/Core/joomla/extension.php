@@ -11,6 +11,10 @@ function acym_isExtensionActive(string $extension): bool
 
 function acym_getPluginPath(string $plugin): string
 {
+    if (!acym_fileNameValid($plugin)) {
+        return '';
+    }
+
     return ACYM_ADDONS_FOLDER_PATH.$plugin.DS.'plugin.php';
 }
 

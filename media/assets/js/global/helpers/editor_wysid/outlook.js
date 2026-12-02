@@ -19,7 +19,7 @@ const acym_editorWysidOutlook = {
         borderWidth = ' strokeweight="' + borderWidth + '"';
 
         let backgroundColor = ' fillcolor="' + $element.css('background-color') + '"';
-        let href = ' href="' + $element.attr('href') + '"';
+        let href = ' href="' + acym_helper.escapeHtml($element.attr('href')) + '"';
         let widthButton = Math.ceil($element.outerWidth()) + 'px';
         let heightButton = $element.css('height').replace(/[^-\d\.]/g, '') + 'px';
         let cssRoundrect = 'style="width: ' + widthButton + '; height:' + heightButton + ';v-text-anchor:middle;"';

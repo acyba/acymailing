@@ -65,6 +65,11 @@ class ACYM_UPDATE_EMAIL
         }
 
         $currentUser = $userClass->getOneByCMSId($user_id);
+
+        if (empty($currentUser)) {
+            return;
+        }
+
         $currentUser->email = $newEmail;
 
         $userClass->save($currentUser);

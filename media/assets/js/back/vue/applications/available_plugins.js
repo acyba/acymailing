@@ -59,6 +59,9 @@ jQuery(function ($) {
                 this.$el.addEventListener('touchend', this.loadMorePlugins);
             },
             methods: {
+                safeUrl(url) {
+                    return /^https?:\/\//i.test(url || '') ? url : '#';
+                },
                 getAllPlugins() {
                     if (ACYM_CMS === 'joomla') {
                         return $.get(ACYM_UPDATEME_API_URL + 'public/addons');

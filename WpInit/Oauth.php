@@ -10,14 +10,15 @@ class Oauth
     {
         $code = acym_getVar('string', 'code');
         $state = acym_getVar('string', 'state');
-        if (!empty($code) && !empty($state)) {
-            if ($state === 'acymailingsmtp') {
-                acym_redirect(acym_completeLink('configuration&auth_type=smtp&code='.$code, false, true));
-            }
 
-            if ($state === 'acymailingbounce') {
-                acym_redirect(acym_completeLink('configuration&auth_type=bounce&code='.$code, false, true));
-            }
+        if (empty($code) || empty($state)) {
+            return;
+        }
+
+        $redirectUrl = acym_getOauthRedirectUrl($state, $code);
+
+        if (!empty($redirectUrl)) {
+            acym_redirect($redirectUrl);
         }
     }
 }

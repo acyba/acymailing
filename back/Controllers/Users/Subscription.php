@@ -2,6 +2,7 @@
 
 namespace AcyMailing\Controllers\Users;
 
+use AcyMailing\Classes\ListClass;
 use AcyMailing\Classes\UserClass;
 
 trait Subscription
@@ -27,6 +28,8 @@ trait Subscription
         if (empty($lists)) {
             $lists = [];
         }
+        $listClass = new ListClass();
+        $listClass->onlyManageableLists($lists);
         $userClass->resetSubscription([$userId], $lists);
 
         $this->edit();
@@ -52,6 +55,8 @@ trait Subscription
         if (empty($lists)) {
             $lists = [];
         }
+        $listClass = new ListClass();
+        $listClass->onlyManageableLists($lists);
         $userClass->unsubscribe([$userId], $lists);
 
         $this->edit();
@@ -82,6 +87,8 @@ trait Subscription
             }
         }
 
+        $listClass = new ListClass();
+        $listClass->onlyManageableLists($lists);
         $userClass->unsubscribe([$userId], $lists);
 
         $this->edit();
@@ -111,6 +118,8 @@ trait Subscription
             }
         }
 
+        $listClass = new ListClass();
+        $listClass->onlyManageableLists($lists);
         $userClass->subscribe([$userId], $lists);
 
         $this->edit();
@@ -143,6 +152,8 @@ trait Subscription
             }
         }
 
+        $listClass = new ListClass();
+        $listClass->onlyManageableLists($lists);
         $userClass->subscribe([$userId], $lists);
 
         if ($returnOnEdit) {

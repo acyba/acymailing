@@ -120,7 +120,7 @@ if (empty($data['allCampaigns'])) { ?>
 					<div class="large-1 hide-for-small-only hide-for-medium-only cell text-center">
                         <?php
                         if (!empty($email->subscribers) && isset($email->open)) {
-                            echo acym_escapeHtml($email->open).'%';
+                            echo acym_escapeHtml($email->open).$email->statsUnit;
                         } else {
                             echo '-';
                         }
@@ -129,7 +129,7 @@ if (empty($data['allCampaigns'])) { ?>
 					<div class="large-1 hide-for-small-only hide-for-medium-only cell text-center">
                         <?php
                         if (!empty($email->subscribers) && isset($email->click)) {
-                            echo acym_escapeHtml($email->click).'%';
+                            echo acym_escapeHtml($email->click).$email->statsUnit;
                         } else {
                             echo '-';
                         }

@@ -207,12 +207,24 @@ class MailClass extends AcymClass
 
         if (!empty($settings['element_tab'])) {
             $urlClickClass = new UrlClickClass();
+            // In anonymous mode opens/clicks are counted globally, not per subscriber, so a percentage of recipients cannot be computed: display the total counts instead
+            $anonymousStats = !empty($this->config->get('anonymous_stats', 0));
+
             for ($i = 0; $i < count($results['elements']); $i++) {
                 $results['elements'][$i]->open = 0;
-                if (!empty($results['elements'][$i]->subscribers)) {
-                    $results['elements'][$i]->open = number_format($results['elements'][$i]->open_unique / $results['elements'][$i]->subscribers * 100, 2);
+                $results['elements'][$i]->statsUnit = $anonymousStats ? '' : '%';
 
-                    $clicksNb = $urlClickClass->getNumberUsersClicked([$results['elements'][$i]->id]);
+                if (empty($results['elements'][$i]->subscribers)) {
+                    continue;
+                }
+
+                $clicksNb = $urlClickClass->getNumberUsersClicked([$results['elements'][$i]->id]);
+
+                if ($anonymousStats) {
+                    $results['elements'][$i]->open = (int)$results['elements'][$i]->open_unique;
+                    $results['elements'][$i]->click = (int)$clicksNb;
+                } else {
+                    $results['elements'][$i]->open = number_format($results['elements'][$i]->open_unique / $results['elements'][$i]->subscribers * 100, 2);
                     $results['elements'][$i]->click = number_format($clicksNb / $results['elements'][$i]->subscribers * 100, 2);
                 }
             }
@@ -784,7 +796,7 @@ class MailClass extends AcymClass
         }
 
         if (!$allowedFileType) {
-            acym_enqueueMessage(acym_translationSprintf('ACYM_ACCEPTED_TYPE', acym_escapeHtml($extension), 'zip'), 'error');
+            acym_enqueueMessage(acym_translationSprintf('ACYM_ACCEPTED_TYPE', preg_replace('/[^a-z0-9]/i', '', $extension), 'zip'), 'error');
 
             return null;
         }
@@ -1589,6 +1601,15 @@ class MailClass extends AcymClass
         }
 
         return false;
+    }
+
+    public function canCurrentUserSaveType(?string $type): bool
+    {
+        if (acym_isAdmin()) {
+            return $this->isTypeAllowed($type);
+        }
+
+        return in_array($type, [self::TYPE_STANDARD, self::TYPE_FOLLOWUP, self::TYPE_WELCOME, self::TYPE_UNSUBSCRIBE, self::TYPE_TEMPLATE], true);
     }
 
     private function isTypeAllowed(?string $type): bool

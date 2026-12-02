@@ -189,7 +189,8 @@ trait Listing
         $cronHelper = new CronHelper();
         $cronHelper->saveReport([$nbMessagesReport], $bounceHelper->messages);
 
-        if ($this->config->get('bounce_max', 0) != 0 && $nbMessages > $this->config->get('bounce_max', 0)) {
+        $bounceMax = intval($this->config->get('bounce_max', 0));
+        if ($bounceMax !== 0 && $nbMessages > $bounceMax) {
             //We still have some messages...
             $url = acym_completeLink('bounces&task=process&continuebounce=1', true, true).'&'.acym_getFormToken();
             if (acym_getVar('int', 'continuebounce')) {

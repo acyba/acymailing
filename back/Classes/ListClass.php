@@ -457,6 +457,10 @@ class ListClass extends AcymClass
             $list->$oneAttribute = acym_stripTags($value);
         }
 
+        if (!empty($list->color) && !acym_isValidCssColor($list->color)) {
+            unset($list->color);
+        }
+
         if (empty($list->description)) {
             $list->description = '';
         }
@@ -998,7 +1002,10 @@ class ListClass extends AcymClass
         $filters = $options['filters'] ?? ['type' => self::LIST_TYPE_STANDARD];
 
         $conditions = [];
+        $listColumns = acym_getColumns('list');
         foreach ($filters as $column => $filter) {
+            if (!in_array($column, $listColumns, true)) continue;
+
             switch ($column) {
                 case 'id':
                 case 'active':

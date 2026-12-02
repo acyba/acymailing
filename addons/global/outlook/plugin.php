@@ -39,9 +39,6 @@ class plgAcymOutlook extends AcymPlugin
         $mustAuthenticate = empty($refreshToken) || (!empty($refreshTokenExpiration) && $refreshTokenExpiration < time());
         ?>
 		<div class="send_settings grid-x cell large-6 xlarge-5 xxlarge-4 margin-auto" id="<?php echo acym_escape(self::SENDING_METHOD_ID); ?>_settings">
-			<div class="acym_port_465_closed is-hidden">
-                <?php acym_display(acym_translation('ACYM_PORT_NEEDED'), 'error', false); ?>
-			</div>
 			<div class="cell grid-x acym_vcenter acym__sending__methods__one__settings">
 				<label for="outlook_username" class="cell">
                     <?php echo acym_escapeHtml(acym_translation('ACYM_SMTP_USERNAME'));
@@ -160,6 +157,7 @@ class plgAcymOutlook extends AcymPlugin
             $tenant = trim($this->config->get('outlook_tenant')) ?: 'consumers';
             $redirectUrl = trim($this->config->get('outlook_redirect_url', acym_baseURI()));
             $scope = self::SCOPE_SMTP;
+            $username = trim($this->config->get('outlook_username', $this->config->get('from_email')));
         } else {
             if ($this->config->get('bounce_server') !== 'outlook.office365.com') {
                 return;
@@ -170,6 +168,7 @@ class plgAcymOutlook extends AcymPlugin
             $tenant = trim($this->config->get('bounce_tenant')) ?: 'consumers';
             $redirectUrl = acym_baseURI();
             $scope = self::SCOPE_IMAP;
+            $username = trim($this->config->get('bounce_username'));
         }
 
         if (empty($clientId) || empty($clientSecret) || empty($redirectUrl)) {
@@ -185,7 +184,11 @@ class plgAcymOutlook extends AcymPlugin
         $consentUrl .= '&response_type=code';
         $consentUrl .= '&redirect_uri='.urlencode($redirectUrl);
         $consentUrl .= '&scope='.urlencode($scope);
-        $consentUrl .= '&state=acymailing'.($isSmtp ? 'smtp' : 'bounce');
+        $consentUrl .= '&state='.urlencode(acym_getOauthState($isSmtp));
+
+        if (!empty($username)) {
+            $consentUrl .= '&login_hint='.urlencode($username);
+        }
     }
 
     /**
@@ -203,6 +206,7 @@ class plgAcymOutlook extends AcymPlugin
             $tenant = trim($this->config->get('outlook_tenant')) ?: 'consumers';
             $redirectUrl = trim($this->config->get('outlook_redirect_url', acym_baseURI()));
             $scope = self::SCOPE_SMTP;
+            $username = trim($this->config->get('outlook_username', $this->config->get('from_email')));
         } else {
             if ($this->config->get('bounce_server') !== 'outlook.office365.com') {
                 return;
@@ -213,6 +217,7 @@ class plgAcymOutlook extends AcymPlugin
             $tenant = trim($this->config->get('bounce_tenant')) ?: 'consumers';
             $redirectUrl = acym_baseURI();
             $scope = self::SCOPE_IMAP;
+            $username = trim($this->config->get('bounce_username'));
         }
 
         if (empty($clientId) || empty($clientSecret)) {
@@ -236,14 +241,15 @@ class plgAcymOutlook extends AcymPlugin
             ]
         );
 
-        acym_logError('Response from OAuth call: '.json_encode($response), self::SENDING_METHOD_ID);
-
         if (!empty($response['error']) || empty($response['access_token']) || empty($response['refresh_token'])) {
             $error = $response['error'] ?? 'HTTP '.($response['status_code'] ?? 0);
+            acym_logError('OAuth authorization code exchange failed: '.$error.' '.($response['error_description'] ?? ''), self::SENDING_METHOD_ID);
             acym_enqueueMessage(acym_translationSprintf('ACYM_SMTP_OAUTH_ERROR', $error), 'error', false);
 
             return;
         }
+
+        $this->checkAuthenticatedAccount($response['id_token'] ?? '', $username);
 
         $expiringTime = time() + (int)($response['expires_in'] ?? 0);
 
@@ -285,6 +291,10 @@ class plgAcymOutlook extends AcymPlugin
 
     public function onAcymOauthRevoke(): void
     {
+        if (!acym_hasAdminPermissions()) {
+            return;
+        }
+
         if ($this->config->get('mailer_method') !== self::SENDING_METHOD_ID) {
             return;
         }
@@ -294,6 +304,31 @@ class plgAcymOutlook extends AcymPlugin
                 'outlook_refresh_token' => '',
                 'outlook_refresh_token_expiration' => '',
             ]
+        );
+    }
+
+    private function checkAuthenticatedAccount(string $idToken, string $expectedEmail): void
+    {
+        if (empty($idToken) || empty($expectedEmail)) {
+            return;
+        }
+
+        $idTokenParts = explode('.', $idToken);
+        if (empty($idTokenParts[1])) {
+            return;
+        }
+
+        $claims = json_decode(base64_decode(strtr($idTokenParts[1], '-_', '+/')), true);
+        $authenticatedEmail = $claims['preferred_username'] ?? $claims['email'] ?? '';
+
+        if (!is_string($authenticatedEmail) || empty($authenticatedEmail) || strcasecmp($authenticatedEmail, $expectedEmail) === 0) {
+            return;
+        }
+
+        acym_enqueueMessage(
+            acym_translationSprintf('ACYM_OAUTH_ACCOUNT_MISMATCH', acym_escapeHtml($authenticatedEmail), acym_escapeHtml($expectedEmail)),
+            'warning',
+            false
         );
     }
 }

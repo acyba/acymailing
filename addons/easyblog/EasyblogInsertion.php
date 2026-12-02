@@ -331,7 +331,7 @@ trait EasyblogInsertion
             }
         }
 
-        $varFields['picthtml'] = '<img alt="" src="'.$imagePath.'">';
+        $varFields['picthtml'] = '<img alt="" src="'.(empty($imagePath) ? '' : acym_escapeUrl(strpos($imagePath, '://') === false ? acym_rootURI().ltrim($imagePath, '/') : $imagePath)).'">';
         if (empty($tag->pict)) {
             $imagePath = '';
         }

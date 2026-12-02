@@ -36,6 +36,10 @@ trait Security
      */
     public function checkDB(bool $fromConfiguration = true): array
     {
+        if ($fromConfiguration) {
+            acym_checkToken();
+        }
+
         // Get the structure that the AcyMailing tables should have in the database
         $correctTablesStructure = $this->getCorrectTablesStructure();
         // Get the current structure of the AcyMailing tables and tries to repair/create them if needed
@@ -643,7 +647,7 @@ trait Security
         ob_start();
         if (!empty($maliciousFiles)) {
             $message = acym_translation('ACYM_MALICIOUS_FILES');
-            $message .= '<ul><li>'.implode('</li><li>', $maliciousFiles).'</li></ul>';
+            $message .= '<ul><li>'.implode('</li><li>', array_map('acym_escapeHtml', $maliciousFiles)).'</li></ul>';
             acym_display($message, 'error', false);
         } else {
             acym_display(acym_translation('ACYM_NO_MALICIOUS_FILES'), 'success', false);

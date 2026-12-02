@@ -126,7 +126,7 @@ class BounceHelper extends AcymObject
 
         require_once ACYM_LIBRARIES.'Imap2'.DS.'bootstrap.php';
 
-        if (extension_loaded('imap') || function_exists('imap_open')) {
+        if (extension_loaded('imap') || ($this->connectMethod !== 'pop3' && function_exists('imap_open'))) {
             return true;
         }
 
@@ -400,10 +400,13 @@ class BounceHelper extends AcymObject
 
                                 if (strpos($onePart, 'Content-Transfer-Encoding') !== false) {
                                     preg_match('#Content-Transfer-Encoding: (.+)#i', $onePart, $encoding);
-                                    $encoding = trim($encoding[1]);
+                                    $encoding = trim($encoding[1] ?? '');
                                     // Someone has an issue when the $encoding is equal to 'Content-Type:' only
                                     if (!empty($encoding) && $encoding !== 'Content-Type:') {
-                                        $content = mb_convert_encoding($content, 'UTF-8', $encoding);
+                                        try {
+                                            $content = mb_convert_encoding($content, 'UTF-8', $encoding);
+                                        } catch (\Throwable $e) {
+                                        }
                                     }
                                 }
 
@@ -484,7 +487,7 @@ class BounceHelper extends AcymObject
 
                             try {
                                 if (acym_writeFile($pathToUpload.$filename.'.'.$extension, $data)) {
-                                    $inlineImages['cid:'.$contentID] = acym_rootURI().$uploadFolder.'/'.$filename.'.'.$extension;
+                                    $inlineImages['cid:'.$contentID] = acym_rootURI().str_replace(DS, '/', trim($uploadFolder, '\\/')).'/'.$filename.'.'.$extension;
                                 }
                             } catch (\Exception $e) {
                                 $this->display(acym_translationSprintf('ACYM_ERROR_UPLOAD_ATTACHMENT', $filename.'.'.$extension, $e->getMessage()), self::MESSAGE_TYPE_ERROR);
@@ -673,7 +676,7 @@ class BounceHelper extends AcymObject
                     && !empty($attachment->id)
                     && in_array(strtolower($attachment->subtype), acym_getImageFileExtensions())
                 ) {
-                    $this->inlineImages['cid:'.trim($attachment->id, '<>')] = acym_rootURI().$uploadFolder.'/'.$filename.'.'.$extension;
+                    $this->inlineImages['cid:'.trim($attachment->id, '<>')] = acym_rootURI().str_replace(DS, '/', trim($uploadFolder, '\\/')).'/'.$filename.'.'.$extension;
                 } else {
                     $attachment = new \stdClass();
                     $attachment->filename = str_replace(DS, '/', trim($uploadFolder, '\\/')).'/'.$filename.'.'.$extension;
@@ -1575,7 +1578,7 @@ class BounceHelper extends AcymObject
         return $return;
     }
 
-    private function refreshToken(): void
+    public function refreshToken(): string
     {
         if ($this->config->get('bounce_server') === 'imap.gmail.com') {
             $url = 'https://oauth2.googleapis.com/token';
@@ -1598,6 +1601,8 @@ class BounceHelper extends AcymObject
         );
 
         $this->oAuthToken = $oauth->getToken();
+
+        return $this->oAuthToken;
     }
 
     private function callImapFunction(string $functionName, array $params = [])

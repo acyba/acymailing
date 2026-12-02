@@ -70,8 +70,8 @@ class PluginHelper extends AcymObject
         $parameter->hpadding = !isset($parameter->hpadding) || is_null($parameter->hpadding) ? 10 : $parameter->hpadding;
         $parameter->vpadding = !isset($parameter->vpadding) || is_null($parameter->vpadding) ? 10 : $parameter->vpadding;
 
-        $horizontalPadding = round($parameter->hpadding / 2);
-        $verticalPadding = round($parameter->vpadding / 2);
+        $horizontalPadding = round(intval($parameter->hpadding) / 2);
+        $verticalPadding = round(intval($parameter->vpadding) / 2);
 
         $string = $beforeAll[$type];
         $a = 0;
@@ -546,6 +546,16 @@ class PluginHelper extends AcymObject
     }
 
     /**
+     * Neutralises both delimiters extractTags() accepts, so an inserted value cannot become a tag itself.
+     */
+    public function escapeTagDelimiters(string $text): string
+    {
+        $text = str_replace(['{', '}'], ['&#123;', '&#125;'], $text);
+
+        return preg_replace('#%(7B|7D)#i', '&#37;$1', $text);
+    }
+
+    /**
      * Converts a tag 23|file:myfile|price into an object.
      */
     public function extractTag(string $oneTag): \stdClass
@@ -718,7 +728,7 @@ class PluginHelper extends AcymObject
             preg_match('#src="([^"]+)"#Uis', $format->imagePath, $matches);
             if (!empty($matches[1])) $format->imagePath = $matches[1];
             $altImage = !empty($format->altImage) ? $format->altImage : '';
-            $image = '<img class="content_main_image" alt="'.acym_escape($altImage).'" src="'.$format->imagePath.'" '.$style.' />';
+            $image = '<img class="content_main_image" alt="'.acym_escape($altImage).'" src="'.acym_escape($format->imagePath).'" '.$style.' />';
 
             if (!empty($format->imageCaption) && !in_array($format->tag->format, ['TITLE_IMG', 'TITLE_IMG_RIGHT'])) {
                 $image .= '<p class="content_main_image_caption">'.acym_escapeHtml($format->imageCaption).'</p>';
@@ -733,7 +743,7 @@ class PluginHelper extends AcymObject
         }
 
         if (!empty($format->link) && !empty($image) && !empty($format->tag->clickableimg)) {
-            $image = '<a target="_blank" href="'.$format->link.'" '.$linkStyle.'>'.$image.'</a>';
+            $image = '<a target="_blank" href="'.acym_escape($format->link).'" '.$linkStyle.'>'.$image.'</a>';
         }
 
         // If the image should be displayed before the title, do it
@@ -765,7 +775,7 @@ class PluginHelper extends AcymObject
 
                 $title = '<a';
                 if (!empty($format->tag->type) && $format->tag->type === 'title') $title .= ' class="acym_title"';
-                $title .= ' href="'.$format->link.'" target="_blank" name="'.$this->name.'-'.$format->tag->id.'">';
+                $title .= ' href="'.acym_escape($format->link).'" target="_blank" name="'.$this->name.'-'.$format->tag->id.'">';
                 $title .= $format->title;
                 $title .= '</a>';
                 $format->title = $title;

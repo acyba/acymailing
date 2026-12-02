@@ -24,7 +24,7 @@
                 [
                     '' => '---',
                     'imap' => 'IMAP ('.acym_translation('ACYM_RECOMMENDED').')',
-                    'pop3' => 'POP3',
+                    'pop3' => acym_selectOption('pop3', 'POP3', 'value', 'text', !extension_loaded('imap')),
                     'pear' => 'POP3 ('.acym_translation('ACYM_WITHOUT_IMAP_EXT').')',
                 ],
                 'mailbox[connection_method]',

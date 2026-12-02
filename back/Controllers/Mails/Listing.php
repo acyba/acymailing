@@ -150,7 +150,14 @@ trait Listing
         }
 
         $mailClass = new MailClass();
+        if (!$mailClass->hasUserAccess($templateId)) {
+            exit;
+        }
+
         $template = $mailClass->getOneById($templateId);
+        if (empty($template)) {
+            exit;
+        }
 
         // We have all we need for the export, prepare the headers for the download
         $exportHelper = new ExportHelper();

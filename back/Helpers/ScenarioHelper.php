@@ -153,7 +153,11 @@ class ScenarioHelper extends AcymObject
         $conditionOptions = $this->formatOptions($step->params['option'], $step->type);
         // Unused variable
         $number = 0;
-        acym_trigger('onAcymProcessCondition_'.$step->params['condition'], [&$query, &$conditionOptions, &$number, &$conditionNotValidCount]);
+        if (acym_conditionsContainRestrictedFilter([$step->params['condition'] => $conditionOptions])) {
+            $conditionNotValidCount++;
+        } else {
+            acym_trigger('onAcymProcessCondition_'.$step->params['condition'], [&$query, &$conditionOptions, &$number, &$conditionNotValidCount]);
+        }
         $this->scenarioQueueClass->deleteByStepIds([$step->id]);
 
         $conditionValid = $conditionNotValidCount === 0;

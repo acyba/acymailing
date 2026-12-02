@@ -287,8 +287,8 @@ $positionCss = $positionMap[$popupPosition] ?? 'top: 50%; left: 50%; transform: 
             }
 
             function displayByDelayAndScroll() {
-                const delayDisplay = parseInt(<?php echo acym_escapeHtml($form->settings['display']['delay']); ?>);
-                const scrollPercentLimit = parseInt(<?php echo acym_escapeHtml($form->settings['display']['scroll']); ?>);
+                const delayDisplay = <?php echo intval($form->settings['display']['delay']); ?>;
+                const scrollPercentLimit = <?php echo intval($form->settings['display']['scroll']); ?>;
                 let windowSize;
                 let browserHeight;
                 let delayRemaining = false;

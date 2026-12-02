@@ -247,8 +247,9 @@ trait Followup
         acym_checkToken();
 
         $mailId = acym_getVar('int', 'action_mail_id', 0);
+        $id = acym_getVar('int', 'id', 0);
         $followupClass = new FollowupClass();
-        if (!$followupClass->deleteMail($mailId)) {
+        if (!$followupClass->deleteMail($mailId, $id)) {
             acym_enqueueMessage(acym_translation('ACYM_COULD_NOT_DELETE_MAIL'), 'error');
         }
 
@@ -302,6 +303,15 @@ trait Followup
             $followup = $followupClass->getOneById($id);
             $followup->condition = json_encode($followupData['condition']);
         } else {
+            $triggers = [];
+            acym_trigger('getFollowupTriggers', [&$triggers]);
+            if (!array_key_exists($trigger, $triggers)) {
+                acym_enqueueMessage(acym_translation('ACYM_ERROR_SAVING'), 'error');
+                $this->listing();
+
+                return;
+            }
+
             $followup = new stdClass();
             $followup->name = '';
             $followup->display_name = '';
@@ -347,7 +357,7 @@ trait Followup
         }
 
         foreach ($followupData as $key => $data) {
-            if (!isset($followup->$key)) continue;
+            if (!isset($followup->$key) || in_array($key, ['id', 'trigger'], true)) continue;
             $followup->$key = $data;
         }
 

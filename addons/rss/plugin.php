@@ -300,7 +300,7 @@ class plgAcymRss extends AcymPlugin
         }
         if (!empty($imagePath)) {
             $varFields['{enclosure}'] = $imagePath;
-            $varFields['{picthtml}'] = '<img alt="" src="'.$imagePath.'">';
+            $varFields['{picthtml}'] = '<img alt="" src="'.acym_escapeUrl($imagePath).'">';
             if (!in_array('enclosure', $parameter->display)) {
                 $imagePath = '';
             }

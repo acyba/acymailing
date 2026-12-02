@@ -2,6 +2,7 @@
 
 use AcyMailing\Classes\ListClass;
 use AcyMailing\Classes\UserClass;
+use AcyMailing\Helpers\RegacyHelper;
 use Joomla\CMS\Factory;
 
 trait VirtuemartSubscription
@@ -196,6 +197,10 @@ trait VirtuemartSubscription
 
     public function onRegacyAfterRoute(): void
     {
+        if (acym_getVar('string', 'REQUEST_METHOD', '', 'SERVER') !== 'POST') {
+            return;
+        }
+
         $vmUserEmail = acym_getVar('string', 'acym_virtuemart_user_email', '', 'SESSION');
         if (empty($vmUserEmail)) {
             $email = acym_getVar('string', 'email', '');
@@ -306,16 +311,27 @@ trait VirtuemartSubscription
         $autoLists = explode(',', $autoListsRaw);
         acym_arrayToInteger($autoLists);
 
+        $regacyHelper = new RegacyHelper();
+        $displayableLists = $regacyHelper->getDisplayableLists($this->baseOption);
+
         $visibleLists = acym_getVar('string', 'virtuemart_visible_lists');
         $visibleLists = explode(',', $visibleLists);
         acym_arrayToInteger($visibleLists);
+        $visibleLists = array_intersect($visibleLists, $displayableLists);
 
         $visibleListsChecked = acym_getVar('array', 'virtuemart_visible_lists_checked', []);
         acym_arrayToInteger($visibleListsChecked);
+        $visibleListsChecked = array_intersect($visibleListsChecked, $displayableLists);
 
         // Get existing AcyMailing user or create one
         $userClass = new UserClass();
         $user = $userClass->getOneByEmail($email);
+        if (!empty($user) && !$userClass->canChangeSubscriptions(null, $email)) {
+            acym_setSession('acym_virtuemart_user_email', null, true);
+
+            return;
+        }
+
         if (empty($user)) {
             if (!$config->get('virtuemart_save_user', 1) && empty($autoListsRaw) && empty($visibleListsChecked)) {
                 acym_setSession('acym_virtuemart_user_email', null, true);
@@ -359,7 +375,7 @@ trait VirtuemartSubscription
                 if ($oneSubscription->status == 1) $currentlySubscribedLists[] = $oneSubscription->list_id;
             }
             $unsubscribeLists = array_intersect($currentlySubscribedLists, array_diff($visibleLists, $visibleListsChecked));
-            $userClass->unsubscribe([$user->id], $unsubscribeLists);
+            $userClass->unsubscribeIfIdentified((int)$user->id, $email, null, $unsubscribeLists);
         }
 
         // Handle the subscription

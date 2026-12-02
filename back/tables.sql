@@ -408,7 +408,8 @@ CREATE TABLE IF NOT EXISTS `#__acym_history` (
 	`mail_id` MEDIUMINT DEFAULT NULL,
 	`unsubscribe_reason` TEXT NULL,
 	PRIMARY KEY (`user_id`, `date`),
-	INDEX `#__index_acym_history1`(`date`)
+	INDEX `#__index_acym_history1`(`date`),
+	INDEX `#__index_acym_history2`(`action`)
 )
 	ENGINE = InnoDB
 	/*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci*/;

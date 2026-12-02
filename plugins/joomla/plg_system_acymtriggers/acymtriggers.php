@@ -325,16 +325,14 @@ class plgSystemAcymtriggers extends CMSPlugin
         }
 
         // Oauth redirection after consent is granted
-        if (empty($_GET['code']) || empty($_GET['state']) || !$this->initAcy()) {
+        if (empty($_GET['code']) || !is_string($_GET['code']) || empty($_GET['state']) || !is_string($_GET['state']) || !$this->initAcy()) {
             return;
         }
 
-        if ($_GET['state'] === 'acymailingsmtp') {
-            acym_redirect(acym_completeLink('configuration&auth_type=smtp&code='.$_GET['code'], false, true));
-        }
+        $redirectUrl = acym_getOauthRedirectUrl($_GET['state'], $_GET['code']);
 
-        if ($_GET['state'] === 'acymailingbounce') {
-            acym_redirect(acym_completeLink('configuration&auth_type=bounce&code='.$_GET['code'], false, true));
+        if (!empty($redirectUrl)) {
+            acym_redirect($redirectUrl);
         }
     }
 
@@ -663,7 +661,7 @@ class plgSystemAcymtriggers extends CMSPlugin
 
         // Never allow autologin for Super Admin accounts
         $joomlaUser = Factory::getUser($subscriber->cms_id);
-        if (empty($joomlaUser) || $joomlaUser->id == 0 || $joomlaUser->authorise('core.admin')) {
+        if (empty($joomlaUser) || $joomlaUser->id == 0 || $joomlaUser->authorise('core.admin') || !acym_isAutologinAllowedForUser((int)$joomlaUser->id)) {
             acym_redirect($cleanedUrl);
 
             return;

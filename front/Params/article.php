@@ -14,8 +14,9 @@ class JFormFieldArticle extends AcymJFormField
 
     public function getInput()
     {
-        $modalId = 'acym_article_'.$this->id;
-        $callback = 'jSelectArticle_'.$this->id;
+        $fieldId = preg_replace('/\W/', '', (string)$this->id);
+        $modalId = 'acym_article_'.$fieldId;
+        $callback = 'jSelectArticle_'.$fieldId;
 
         $title = '';
         $value = intval($this->value);
@@ -28,7 +29,7 @@ class JFormFieldArticle extends AcymJFormField
             true,
             "
             function $callback(id, title, catid, object, url, language) {
-                window.processModalSelect('Article', '".$this->id."', id, title, catid, object, url, language);
+                window.processModalSelect('Article', '".$fieldId."', id, title, catid, object, url, language);
                 toggle_$callback(id);
                 jQuery('#".$modalId."').modal('hide');
             }
@@ -38,8 +39,8 @@ class JFormFieldArticle extends AcymJFormField
                     jQuery('#button_$modalId').hide();
                     jQuery('#clear_$modalId').show();
                 } else {
-                    jQuery('#".$this->id."_name').val('');
-                    jQuery('#".$this->id."_id').val('');
+                    jQuery('#".$fieldId."_name').val('');
+                    jQuery('#".$fieldId."_id').val('');
                     
                     jQuery('#button_$modalId').show();
                     jQuery('#clear_$modalId').hide();
@@ -52,7 +53,7 @@ class JFormFieldArticle extends AcymJFormField
         );
 
         $html = '<span class="input-append">';
-        $html .= '<input class="input-medium" id="'.$this->id.'_name" type="text" value="'.acym_escape($title).'" disabled="disabled" size="35" />';
+        $html .= '<input class="input-medium" id="'.$fieldId.'_name" type="text" value="'.acym_escape($title).'" disabled="disabled" size="35" />';
         $urlSelect = acym_articleSelectionPage().'&function='.$callback;
         $html .= acym_cmsModal(
             true,
@@ -65,7 +66,7 @@ class JFormFieldArticle extends AcymJFormField
         $html .= '<a id="clear_'.$modalId.'" class="btn hasTooltip" data-toggle="modal" role="button" onclick="toggle_'.$callback.'(0);">'.acym_translation('ACYM_CLEAR').'</a>';
         $html .= '</span>';
 
-        $html .= '<input type="hidden" id="'.$this->id.'_id" name="'.$this->name.'" value="'.$value.'" />';
+        $html .= '<input type="hidden" id="'.$fieldId.'_id" name="'.acym_escape($this->name).'" value="'.$value.'" />';
 
         return $html;
     }

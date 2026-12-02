@@ -36,6 +36,10 @@ trait Edition
             $return = empty($return) ? '' : urldecode(base64_decode($return));
         }
 
+        if (!acym_isTrustedRedirect($return)) {
+            $return = '';
+        }
+
         $type = acym_getVar('string', 'type', '');
         $fromId = acym_getVar('int', 'from');
         $listIds = acym_getVar('int', 'list_id', []);
@@ -367,7 +371,7 @@ trait Edition
 
         $mailClass = new MailClass();
         $formData = acym_getVar('array', 'mail', []);
-        $versions = acym_getVar('array', 'versions', [], 'REQUEST', ACYM_ALLOWRAW);
+        $versions = acym_filterEmailVersions(acym_getVar('array', 'versions', [], 'REQUEST', ACYM_ALLOWRAW));
         $versionType = acym_getVar('string', 'version_type', '');
         $currentVersion = acym_getVar('string', 'current_version', 'main');
         $allowedFields = array_diff(acym_getColumns('mail'), ['creator_id']);
@@ -394,6 +398,14 @@ trait Edition
             }
 
             $previousMail = $mailClass->getOneById($mail->id);
+        }
+
+        if (!empty($mail->parent_id) && !$mailClass->hasUserAccess((int)$mail->parent_id, true)) {
+            die('Cannot save this mail');
+        }
+
+        if (!empty($mail->type) && (empty($previousMail) || $previousMail->type !== $mail->type) && !$mailClass->canCurrentUserSaveType($mail->type)) {
+            die('Cannot save this mail');
         }
 
         $saveAsTmpl = acym_getVar('int', 'saveAsTmpl', 0);
@@ -431,7 +443,7 @@ trait Edition
         $inputNameColors = $saveAsTmpl === 1 ? 'main_colors_template' : 'main_colors';
 
         $mail->tags = acym_getVar('array', 'template_tags', []);
-        $mail->body = acym_getVar('string', $inputNameBody, '', 'REQUEST', ACYM_ALLOWRAW);
+        $mail->body = acym_filterEmailHtml(acym_getVar('string', $inputNameBody, '', 'REQUEST', ACYM_ALLOWRAW));
         $mail->settings = acym_getVar('string', $inputNameSettings, '', 'REQUEST', ACYM_ALLOWRAW);
         $mail->stylesheet = acym_getVar('string', $inputNameStylesheet, '', 'REQUEST', ACYM_ALLOWRAW);
         $mail->headers = acym_getVar('string', 'editor_headers', '', 'REQUEST', ACYM_ALLOWRAW);
@@ -525,6 +537,7 @@ trait Edition
         if (!empty($mail->type) && in_array($mail->type, [MailClass::TYPE_WELCOME, MailClass::TYPE_UNSUBSCRIBE])) {
             $listIds = acym_getVar('array', 'list_ids', []);
             $listClass = new ListClass();
+            $listClass->onlyManageableLists($listIds);
             $listClass->setWelcomeUnsubEmail($listIds, (int)$mailID, $mail->type);
         } elseif (!empty($mail->type) && $mail->type === MailClass::TYPE_FOLLOWUP) {
             // Pass the new email ID in the return URL to ask user if we should add it to the queue
@@ -644,23 +657,25 @@ trait Edition
             foreach ($attachments as $filepath) {
                 if (empty($filepath)) continue;
 
-                $attachment = [
-                    'filename' => $filepath,
-                    'size' => filesize(ACYM_ROOT.$filepath),
-                ];
-
                 //We will never allow some files to be uploaded...
-                if (acym_isForbiddenFileExtension($attachment['filename'])) {
+                if (acym_isForbiddenFileExtension($filepath)) {
                     acym_enqueueMessage(
                         acym_translationSprintf(
                             'ACYM_ACCEPTED_TYPE',
-                            acym_escapeHtml(substr($attachment['filename'], strrpos($attachment['filename'], '.') + 1)),
+                            preg_replace('/[^a-z0-9]/i', '', substr($filepath, strrpos($filepath, '.') + 1)),
                             $this->config->get('allowed_files')
                         ),
                         'notice'
                     );
                     continue;
                 }
+
+                if (!acym_isValidAttachmentPath($filepath)) continue;
+
+                $attachment = [
+                    'filename' => $filepath,
+                    'size' => filesize(ACYM_ROOT.$filepath),
+                ];
 
                 if (in_array($attachment, $mail->attachments)) continue;
 
@@ -891,13 +906,13 @@ trait Edition
         $currentEmail = acym_currentUserEmail();
         $options = ['isTest' => true];
         if ($mailerHelper->sendOne($mailId, $currentEmail, $options)) {
-            acym_enqueueMessage(acym_translationSprintf('ACYM_SEND_SUCCESS', $mail->name, $currentEmail), 'info');
+            acym_enqueueMessage(acym_translationSprintf('ACYM_SEND_SUCCESS', acym_escapeHtml($mail->name), acym_escapeHtml($currentEmail)), 'info');
         } else {
             $notification = [
                 'name' => 'send_error',
                 'removable' => 1,
             ];
-            acym_enqueueMessage(acym_translationSprintf('ACYM_SEND_ERROR', $mail->name, $currentEmail), 'error', true, [$notification]);
+            acym_enqueueMessage(acym_translationSprintf('ACYM_SEND_ERROR', acym_escapeHtml($mail->name), acym_escapeHtml($currentEmail)), 'error', true, [$notification]);
         }
 
         $this->edit();

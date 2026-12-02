@@ -109,10 +109,10 @@ trait Emails
                 $this->sendJsonResponse(['message' => 'Email sent successfully.']);
             }
         } catch (\Exception $e) {
-            $this->sendJsonResponse(['message' => 'Error sending.'], 500);
+            $this->sendJsonResponse(['message' => 'Error sending.', 'error' => $e->getMessage()], 500);
         }
 
-        $this->sendJsonResponse(['message' => 'Error sending.'], 500);
+        $this->sendJsonResponse(['message' => 'Error sending.', 'error' => strip_tags($mailerHelper->reportMessage)], 500);
     }
 
     public function getEmails(): void

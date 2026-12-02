@@ -67,12 +67,12 @@ jQuery(function($) {
         $listListsSelect.find('option:selected').val() !== '0' ? $listStatusesSelect.parent().show() : $listStatusesSelect.parent().hide();
 
         $listListsSelect.on('change', function () {
-            jQuery('#select2-users_list-container').html(jQuery(this).find('option:selected').text());
+            jQuery('#select2-users_list-container').text(jQuery(this).find('option:selected').text());
             jQuery(this).val() !== '0' ? $listStatusesSelect.parent().show() : $listStatusesSelect.parent().hide();
         });
 
         jQuery('#list_status').off('change').on('change', function () {
-            jQuery('#select2-list_status-container').html(jQuery(this).find('option:selected').text());
+            jQuery('#select2-list_status-container').text(jQuery(this).find('option:selected').text());
         });
     }
 });

@@ -64,7 +64,7 @@
                                         if ($i === 6) {
                                             acym_tooltip(
                                                 [
-                                                    'hoveredText' => '<i data-campaign="'.$row->id.'" class="acym_subscription acymicon-add"></i>',
+                                                    'hoveredText' => '<i data-campaign="'.intval($row->id).'" class="acym_subscription acymicon-add"></i>',
                                                     'textShownInTooltip' => acym_translation('ACYM_SHOW_ALL_LISTS'),
                                                 ]
                                             );
@@ -73,7 +73,7 @@
                                         acym_tooltip(
                                             [
                                                 'hoveredText' => '<i class="'.acym_escape($class).'" style="color:'.acym_escape($oneList->color ?? '#0079d3').'"></i>',
-                                                'textShownInTooltip' => $oneList->name,
+                                                'textShownInTooltip' => acym_escapeHtml($oneList->name),
                                             ]
                                         );
                                         $i++;
@@ -91,7 +91,7 @@
                                     echo '<div class="acym_action_buttons">';
                                     acym_tooltip(
                                         [
-                                            'hoveredText' => '<i class="acymicon-times-circle acym__queue__cancel__button" mailid="'.$row->id.'"></i>',
+                                            'hoveredText' => '<i class="acymicon-times-circle acym__queue__cancel__button" mailid="'.intval($row->id).'"></i>',
                                             'textShownInTooltip' => acym_translation('ACYM_CANCEL_SCHEDULING'),
                                         ]
                                     );

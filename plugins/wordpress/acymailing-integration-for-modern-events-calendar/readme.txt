@@ -2,7 +2,7 @@
 Contributors: acyba
 Tags: newsletter, events, modern events calendar, filter, automations
 Tested up to: 7.1
-Stable tag: 5.2
+Stable tag: 5.3
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 

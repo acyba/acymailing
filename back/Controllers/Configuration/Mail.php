@@ -156,6 +156,13 @@ trait Mail
     {
         acym_checkToken();
 
+        if (!acym_hasAdminPermissions()) {
+            acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+            $this->listing();
+
+            return;
+        }
+
         acym_trigger('onAcymOauthRevoke');
 
         $this->listing();
@@ -164,6 +171,13 @@ trait Mail
     public function logoutForOAuth2Bounce(): void
     {
         acym_checkToken();
+
+        if (!acym_hasAdminPermissions()) {
+            acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+            $this->listing();
+
+            return;
+        }
 
         $this->config->saveConfig(
             [

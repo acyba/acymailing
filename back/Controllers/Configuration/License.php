@@ -10,6 +10,13 @@ trait License
     {
         acym_checkToken();
 
+        if (!acym_hasAdminPermissions()) {
+            acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+            $this->listing();
+
+            return;
+        }
+
         //__START__demo_
         if (!ACYM_PRODUCTION) {
             $this->listing();
@@ -38,6 +45,13 @@ trait License
     public function attachLicense(): void
     {
         acym_checkToken();
+
+        if (!acym_hasAdminPermissions()) {
+            acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+            $this->listing();
+
+            return;
+        }
 
         //__START__demo_
         if (!ACYM_PRODUCTION) {
@@ -76,6 +90,17 @@ trait License
 
     public function attachLicenseOnUpdateMe(?string $licenseKey = null): array
     {
+        if (is_null($licenseKey)) {
+            acym_checkToken();
+
+            if (!acym_hasAdminPermissions()) {
+                acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+                $this->listing();
+
+                return ['success' => false];
+            }
+        }
+
         //__START__demo_
         if (!ACYM_PRODUCTION) {
             $this->listing();

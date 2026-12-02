@@ -182,7 +182,7 @@ class HeaderHelper extends AcymObject
 
         echo '<div class="cell grid-x align-center acym_vcenter medium-shrink acym__header__notification '.acym_escape($notificationLevel).' button_header cursor-pointer"';
         if ($tooltip) {
-            echo ' data-acym-tooltip="'.acym_escape($message).'" data-acym-tooltip-position="left"';
+            echo ' data-acym-tooltip="'.acym_escape(str_replace('&', '&amp;', acym_escapeHtmlWithAllowedTags($message, SecurityHelper::ALLOWED_HTML_NOTIFICATION))).'" data-acym-tooltip-position="left"';
         }
         echo '>';
         echo '<i class="'.acym_escape($iconToDisplay).'"></i>';
@@ -228,7 +228,7 @@ class HeaderHelper extends AcymObject
             echo '<div class="cell grid-x small-8">';
             echo '<p class="cell acym__header__notification__message"';
             if ($fullMessageHover !== $notif['message']) {
-                echo ' data-acym-full="'.acym_escape($fullMessageHover).'"';
+                echo ' data-acym-full="'.acym_escape(str_replace('&', '&amp;', acym_escapeHtmlWithAllowedTags($fullMessageHover, SecurityHelper::ALLOWED_HTML_NOTIFICATION))).'"';
             }
             echo '>';
             echo acym_escapeHtmlWithAllowedTags($notif['message'], SecurityHelper::ALLOWED_HTML_NOTIFICATION);
@@ -364,6 +364,12 @@ class HeaderHelper extends AcymObject
                 'a' => [
                     'href' => true,
                     'target' => true,
+                    'class' => true,
+                    'title' => true,
+                ],
+                'p' => [
+                    'class' => true,
+                    'title' => true,
                 ],
             ]
         );

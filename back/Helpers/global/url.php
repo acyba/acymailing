@@ -225,7 +225,7 @@ function acym_isTrustedRedirect(string $redirectUrl): bool
     }
 
     // Browsers read //host and /\host as protocol relative, parse_url only reports a host for the first one
-    if (preg_match('~^/[/\\\\]~', $redirectUrl)) {
+    if (preg_match('~^/[/\\\\]~', $redirectUrl) || acym_hasDangerousUrlScheme($redirectUrl)) {
         return false;
     }
 

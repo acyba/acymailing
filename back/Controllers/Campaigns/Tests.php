@@ -6,6 +6,7 @@ use AcyMailing\Classes\CampaignClass;
 use AcyMailing\Classes\MailClass;
 use AcyMailing\Classes\UserClass;
 use AcyMailing\Helpers\MailerHelper;
+use AcyMailing\Helpers\SecurityHelper;
 use AcyMailing\Helpers\UpdatemeHelper;
 
 
@@ -268,8 +269,8 @@ trait Tests
             $headers = is_array($headers) ? implode("\n ", $headers) : $headers;
 
             if (empty($headers) || preg_match('#^HTTP/.*\s+[(200|301|302|304)]+\s#i', $headers) !== 1) {
-                $brokenLinks[] = '<a target="_blank" href="'.$oneURL.'">'.(strlen($oneURL) > 50 ? substr($oneURL, 0, 25).'...'.substr($oneURL, strlen($oneURL) - 20)
-                        : $oneURL).'</a>';
+                $label = acym_escapeHtml(strlen($oneURL) > 50 ? substr($oneURL, 0, 25).'...'.substr($oneURL, strlen($oneURL) - 20) : $oneURL);
+                $brokenLinks[] = preg_match('#^https?://#i', $oneURL) === 1 ? '<a target="_blank" href="'.acym_escapeUrl($oneURL).'">'.$label.'</a>' : $label;
             }
         }
 
@@ -317,7 +318,20 @@ trait Tests
         $campaignClass = new CampaignClass();
         $campaign = $campaignClass->getOneByIdWithMail($campaignId);
 
+        if (empty($campaign)) {
+            acym_sendAjaxResponse(acym_translation('ACYM_CAMPAIGN_NOT_FOUND'), [], false);
+        }
+
+        if (!$campaignClass->hasUserAccess($campaignId)) {
+            acym_sendAjaxResponse(acym_translation('ACYM_ACCESS_DENIED'), [], false);
+        }
+
         $mailId = acym_getVar('int', 'mailId', 0);
+        $mailClass = new MailClass();
+        if (!empty($mailId) && $mailClass->getMainMailId($mailId) !== (int)$campaign->mail_id) {
+            acym_sendAjaxResponse(acym_translation('ACYM_ACCESS_DENIED'), [], false);
+        }
+
         if (empty($mailId)) {
             $mailId = $campaign->mail_id;
         }
@@ -338,7 +352,7 @@ trait Tests
                 if (!empty($spamtestSystem['messages']) || !empty($spamtestSystem['error'])) {
                     $msgError = empty($spamtestSystem['messages']) ? '' : $spamtestSystem['messages'].'<br />';
                     $msgError .= empty($spamtestSystem['error']) ? '' : $spamtestSystem['error'];
-                    $message = $msgError;
+                    $message = acym_escapeHtmlWithAllowedTags($msgError, SecurityHelper::ALLOWED_HTML_MESSAGE);
                 } else {
                     if (empty($spamtestSystem['email'])) {
                         $message = acym_translation('ACYM_SPAMTEST_MISSING_EMAIL');
@@ -355,7 +369,7 @@ trait Tests
                         $receiver->enabled = 1;
                         $mailerHelper->isSpamTest = true;
 
-                        if ($mailerHelper->sendOne($mailId, $receiver)) {
+                        if (preg_match('#^https?://#i', (string)($spamtestSystem['displayURL'] ?? '')) === 1 && $mailerHelper->sendOne($mailId, $receiver)) {
                             $success = true;
                             $data['url'] = $spamtestSystem['displayURL'];
                             $data['lang'] = acym_getLanguageTag(true);

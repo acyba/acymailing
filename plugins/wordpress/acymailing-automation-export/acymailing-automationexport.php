@@ -5,7 +5,7 @@
  * Author: AcyMailing Newsletter Team
  * Author URI: https://www.acymailing.com
  * License: GPLv3
- * Version: 4.7
+ * Version: 4.8
  * Requires Plugins: acymailing
 */
 
@@ -48,7 +48,7 @@ class AutomationExportForAcyMailing
 
     public function register(array &$integrations, string $acyVersion): void
     {
-        if (version_compare($acyVersion, '10.0.0', '>=')) {
+        if (version_compare($acyVersion, '11.2.0', '>=')) {
             $integrations[] = [
                 'path' => __DIR__,
                 'className' => self::INTEGRATION_PLUGIN_NAME,

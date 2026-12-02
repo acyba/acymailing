@@ -429,8 +429,8 @@ class MailerHelper extends Mailer
 
         //We will change the encoding format in case of its needed...
         //We always come from utf-8 to transform to something else!
-        $this->Body = htmlentities($this->Body);
-        $this->Body = htmlspecialchars_decode($this->Body);
+        $this->Body = htmlentities($this->Body, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401);
+        $this->Body = htmlspecialchars_decode($this->Body, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401);
         //Fix The Bat issues for special encoding as &sigmaf; was interpreted as &sigma;f;...
         $this->Body = str_replace(['&amp;', '&sigmaf;'], ['&', 'ς'], $this->Body);
 
@@ -499,9 +499,9 @@ class MailerHelper extends Mailer
         }
 
         if (!$result) {
-            $this->reportMessage = acym_translationSprintf('ACYM_SEND_ERROR', '<b>'.$this->Subject.'</b>', '<b>'.implode(' , ', $receivers).'</b>');
+            $this->reportMessage = acym_translationSprintf('ACYM_SEND_ERROR', '<b>'.acym_escapeHtml((string)$this->Subject).'</b>', '<b>'.acym_escapeHtml(implode(' , ', $receivers)).'</b>');
             if (!empty($this->ErrorInfo)) {
-                $this->reportMessage .= " \n\n ".$this->ErrorInfo;
+                $this->reportMessage .= " \n\n ".acym_escapeHtml($this->ErrorInfo);
             }
             if (!empty($warnings)) {
                 $this->reportMessage .= " \n\n ".$warnings;
@@ -520,12 +520,12 @@ class MailerHelper extends Mailer
             if ($this->isSendingMethodByListActive) {
                 $this->reportMessage = acym_translationSprintf(
                     'ACYM_SEND_SUCCESS_WITH_SENDING_METHOD',
-                    '<b>'.$this->Subject.'</b>',
-                    '<b>'.implode(' , ', $receivers).'</b>',
+                    '<b>'.acym_escapeHtml((string)$this->Subject).'</b>',
+                    '<b>'.acym_escapeHtml(implode(' , ', $receivers)).'</b>',
                     '<b>'.$this->currentSendingMethod.'</b>'
                 );
             } else {
-                $this->reportMessage = acym_translationSprintf('ACYM_SEND_SUCCESS', '<b>'.$this->Subject.'</b>', '<b>'.implode(' , ', $receivers).'</b>');
+                $this->reportMessage = acym_translationSprintf('ACYM_SEND_SUCCESS', '<b>'.acym_escapeHtml((string)$this->Subject).'</b>', '<b>'.acym_escapeHtml(implode(' , ', $receivers)).'</b>');
             }
 
             if (!empty($warnings)) {
@@ -610,6 +610,8 @@ class MailerHelper extends Mailer
 
             $attachments = json_decode($this->defaultMail[$mailId]->attachments, true);
             foreach ($attachments as $oneAttach) {
+                if (empty($oneAttach['filename']) || !acym_isValidAttachmentPath($oneAttach['filename'])) continue;
+
                 $attach = new \stdClass();
                 $attach->name = basename($oneAttach['filename']);
                 $attach->filename = str_replace(['/', '\\'], DS, ACYM_ROOT).$oneAttach['filename'];

@@ -23,20 +23,10 @@ class RegacyHelper extends AcymObject
         $this->options = $options;
 
         // 1 - Make sure we need to display some lists
-        $visibleLists = $this->config->get($options['baseOption'].'_lists');
-        if (empty($visibleLists)) return false;
-        $visibleLists = explode(',', $visibleLists);
-        acym_arrayToInteger($visibleLists);
-
         $listsClass = new ListClass();
         $allLists = $listsClass->getAllWithoutManagement(true);
 
-        // Display only published and visible lists, except if we're on the back-end
-        $isAdmin = acym_isAdmin();
-        foreach ($visibleLists as $i => $oneListId) {
-            if (in_array($oneListId, array_keys($allLists)) && $allLists[$oneListId]->active && ($allLists[$oneListId]->visible || $isAdmin)) continue;
-            unset($visibleLists[$i]);
-        }
+        $visibleLists = $this->getDisplayableLists($options['baseOption'], $allLists);
         if (empty($visibleLists)) return false;
 
 
@@ -102,6 +92,31 @@ class RegacyHelper extends AcymObject
         }
 
         return true;
+    }
+
+    public function getDisplayableLists(string $baseOption, ?array $allLists = null): array
+    {
+        $visibleLists = $this->config->get($baseOption.'_lists');
+        if (empty($visibleLists)) {
+            return [];
+        }
+
+        $visibleLists = explode(',', $visibleLists);
+        acym_arrayToInteger($visibleLists);
+
+        if ($allLists === null) {
+            $listsClass = new ListClass();
+            $allLists = $listsClass->getAllWithoutManagement(true);
+        }
+
+        // Display only published and visible lists, except if we're on the back-end
+        $isAdmin = acym_isAdmin();
+        foreach ($visibleLists as $i => $oneListId) {
+            if (!empty($allLists[$oneListId]) && $allLists[$oneListId]->active && ($allLists[$oneListId]->visible || $isAdmin)) continue;
+            unset($visibleLists[$i]);
+        }
+
+        return array_values($visibleLists);
     }
 
     private function formatResults(): void

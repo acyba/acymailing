@@ -51,10 +51,16 @@ trait EasyprofileAutomationConditions
 
         $tableName = '';
         foreach ($this->epfields as $field) {
-            if ($field->alias == $fieldName) {
+            if ($field->alias == $fieldName && $field->type != '' && !in_array($field->alias, $this->bannedFields)) {
                 $tableName = $field->table;
                 break;
             }
+        }
+
+        if (empty($tableName)) {
+            $query->where[] = '1 = 0';
+
+            return;
         }
 
         $query->join['epfield'.$num] = $tableName.' AS epfield'.$num.' ON epfield'.$num.'.id = user.cms_id';

@@ -17,6 +17,10 @@ function acym_getView(string $ctrl, string $view, bool $forceBackend = false): s
 
 function acym_getPartial(string $family, string $view): string
 {
+    if (!acym_fileNameValid($family) || !acym_fileNameValid($view)) {
+        return '';
+    }
+
     return ACYM_PARTIAL.$family.DS.$view.'.php';
 }
 

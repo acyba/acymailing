@@ -489,14 +489,17 @@ trait TimeAutomationTriggers
             return;
         }
 
-        if ($automation->triggers['every']['type'] == 3600) $automation->triggers['every']['type'] = acym_translation('ACYM_HOURS');
-        if ($automation->triggers['every']['type'] == 86400) $automation->triggers['every']['type'] = acym_translation('ACYM_DAYS');
-        if ($automation->triggers['every']['type'] == 604800) $automation->triggers['every']['type'] = acym_translation('ACYM_WEEKS');
-        if ($automation->triggers['every']['type'] == 2628000) $automation->triggers['every']['type'] = acym_translation('ACYM_MONTHS');
+        $types = [
+            3600 => 'ACYM_HOURS',
+            86400 => 'ACYM_DAYS',
+            604800 => 'ACYM_WEEKS',
+            2628000 => 'ACYM_MONTHS',
+        ];
+        $type = intval($automation->triggers['every']['type'] ?? 0);
         $automation->triggers['every'] = acym_translationSprintf(
             'ACYM_TRIGGER_EVERY_SUMMARY',
-            $automation->triggers['every']['number'],
-            $automation->triggers['every']['type']
+            intval($automation->triggers['every']['number'] ?? 0),
+            empty($types[$type]) ? '' : acym_translation($types[$type])
         );
     }
 }

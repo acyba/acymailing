@@ -110,6 +110,23 @@ trait UserInsertion
         echo '</div>';
     }
 
+    /**
+     * SELECT clause limited to the columns a tag may display, so a password hash is never even loaded.
+     */
+    private function getAllowedColumns(): string
+    {
+        global $acymCmsUserVars;
+
+        $quotedColumns = array_map(
+            static function (string $column): string {
+                return '`'.$column.'`';
+            },
+            $acymCmsUserVars->tagColumns
+        );
+
+        return implode(', ', $quotedColumns);
+    }
+
     public function replaceUserInformation(object &$email, ?object &$user, bool $send = true): void
     {
         $extractedTags = $this->pluginHelper->extractTags($email, 'usertag');
@@ -157,7 +174,9 @@ trait UserInsertion
 
             if (!empty($idused) && empty($this->sendervalues[$idused]) && empty($receivervalues[$idused])) {
                 global $acymCmsUserVars;
-                $receivervalues[$idused] = acym_loadObject('SELECT * FROM '.$acymCmsUserVars->table.' WHERE '.$acymCmsUserVars->id.' = '.intval($idused));
+                $receivervalues[$idused] = acym_loadObject(
+                    'SELECT '.$this->getAllowedColumns().' FROM '.$acymCmsUserVars->table.' WHERE '.$acymCmsUserVars->id.' = '.intval($idused)
+                );
 
                 //If we save the value in the object as we may reuse it...
                 if ($save) {
@@ -225,11 +244,11 @@ trait UserInsertion
                                 } else {
                                     $this->customFields[$mytag->id]->fieldparams['directory'] = '';
                                 }
-                                $oneFieldVal = '<img src="images/'.$this->customFields[$mytag->id]->fieldparams['directory'].$oneFieldVal.'" />';
+                                $oneFieldVal = '<img src="'.acym_escapeUrl(acym_rootURI().'images/'.$this->customFields[$mytag->id]->fieldparams['directory'].$oneFieldVal).'" />';
                                 break;
 
                             case 'url':
-                                $oneFieldVal = '<a target="_blank" href="'.$oneFieldVal.'">'.$oneFieldVal.'</a>';
+                                $oneFieldVal = '<a target="_blank" href="'.acym_escapeUrl($oneFieldVal).'">'.acym_escapeHtml($oneFieldVal).'</a>';
                                 break;
 
                             case 'sql':
@@ -245,23 +264,31 @@ trait UserInsertion
                                 break;
 
                             case 'media':
-                                $oneFieldVal = '<img src="'.$oneFieldVal.'" />';
+                                $oneFieldVal = '<img src="'.acym_escapeUrl(strpos($oneFieldVal, '://') === false ? acym_rootURI().ltrim($oneFieldVal, '/') : $oneFieldVal).'" />';
                                 break;
 
                             case 'calendar':
                                 $format = $this->customFields[$mytag->id]->fieldparams['showtime'] == '1' ? 'Y-m-d H:i' : 'Y-m-d';
                                 $oneFieldVal = acym_date(strtotime($oneFieldVal), $format);
                                 break;
+
+                            case 'editor':
+                                break;
+
+                            default:
+                                $oneFieldVal = acym_escapeHtml((string)$oneFieldVal);
                         }
                     }
 
                     $replaceme = implode(', ', $userFieldVals);
                 }
+            } elseif (in_array(strtolower((string)$mytag->id), ['password', 'user_pass', 'activation', 'user_activation_key', 'otpkey', 'otep'], true)) {
+                $replaceme = $mytag->default;
             } else {
-                $replaceme = isset($values->{$mytag->id}) ? $values->{$mytag->id} : $mytag->default;
+                $replaceme = isset($values->{$mytag->id}) ? acym_escapeHtml((string)$values->{$mytag->id}) : $mytag->default;
             }
 
-            $tags[$i] = $replaceme;
+            $tags[$i] = $this->pluginHelper->escapeTagDelimiters((string)$replaceme);
             $this->pluginHelper->formatString($tags[$i], $mytag);
         }
 

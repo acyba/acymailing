@@ -114,6 +114,13 @@ class ConfigurationController extends AcymController
     private function loginForOAuth2(bool $isSmtp = true): void
     {
         // Step 1: prompt consent window to the user
+        if (!acym_hasAdminPermissions()) {
+            acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+            $this->listing();
+
+            return;
+        }
+
         $this->store();
 
         $redirectUrl = '';
@@ -133,11 +140,16 @@ class ConfigurationController extends AcymController
         // Step 2: get the access and refresh tokens after the user is redirected to the config with a code in the URL
         $code = acym_getVar('string', 'code');
 
-        if (empty($code)) {
+        if (empty($code) || !acym_hasAdminPermissions()) {
             return;
         }
 
+        acym_checkToken();
+
         $isSmtp = acym_getVar('string', 'auth_type', 'smtp') === 'smtp';
         acym_trigger('onAcymOauthCredentialsCreation', [$isSmtp, $code]);
+
+        // Step 3: drop the authorization code from the URL, it can only be redeemed once
+        acym_redirect(acym_completeLink('configuration', false, true));
     }
 }

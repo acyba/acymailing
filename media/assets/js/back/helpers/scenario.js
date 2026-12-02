@@ -191,7 +191,7 @@ const acym_helperScenario = {
         return `${ACYM_JS_TXT.ACYM_TRIGGER} ${this.translation.trigger[trigger]}`;
     },
     setWaitLabel: function (delay, unit) {
-        return acym_helper.sprintf(ACYM_JS_TXT.ACYM_WAIT_X_UNIT, delay, this.TIME_UNIT_TRANSLATION[unit]);
+        return acym_helper.sprintf(ACYM_JS_TXT.ACYM_WAIT_X_UNIT, acym_helper.escapeHtml(delay), this.TIME_UNIT_TRANSLATION[unit]);
     },
     setActionLabel: function (action) {
         return `${ACYM_JS_TXT.ACYM_ACTION} ${this.translation.action[action]}`;
@@ -300,7 +300,7 @@ const acym_helperScenario = {
         }
 
         const nameLabel = this.rightPanelContent.querySelector('#acym__action__send__email__saved__name');
-        nameLabel.innerHTML = nodeParams.option.mail.name;
+        nameLabel.textContent = nodeParams.option.mail.name;
 
         // Set the delete icon
         const deleteIcon = this.rightPanelContent.querySelector('#acym__action__send__email__saved__delete');

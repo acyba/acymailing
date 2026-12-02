@@ -277,8 +277,8 @@ function acym_renderForm(AcymParameter $params, array $args = []): void
     }
 
     $globalStyle = '';
-    if (!empty($params->get('background_color', ''))) $globalStyle .= 'background-color: '.$params->get('background_color', '').';';
-    if (!empty($params->get('text_color', ''))) $globalStyle .= 'color: '.$params->get('text_color', '').';';
+    if (!empty($params->get('background_color', ''))) $globalStyle .= 'background-color: '.esc_attr($params->get('background_color', '')).';';
+    if (!empty($params->get('text_color', ''))) $globalStyle .= 'color: '.esc_attr($params->get('text_color', '')).';';
 
     if (!empty($globalStyle)) {
         acym_addStyle(true, '#acym_module_'.$formName.', #acym_module_'.$formName.' td {'.$globalStyle.'}');

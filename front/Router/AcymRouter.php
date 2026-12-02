@@ -6,6 +6,7 @@ use AcyMailing\Classes\ListClass;
 use AcyMailing\Classes\MailClass;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Component\Router\RouterBase;
+use Joomla\CMS\Session\Session;
 
 class AcymRouter extends RouterBase
 {
@@ -58,6 +59,7 @@ class AcymRouter extends RouterBase
             'userKey',
             'user_id',
             'user_key',
+            Session::getFormToken(),
         ];
     }
 
@@ -194,13 +196,13 @@ class AcymRouter extends RouterBase
         }
 
         if ($vars['ctrl'] === 'frontlists' && $vars['task'] === 'settings') {
-            $list = array_shift($segments);
+            $list = (string)array_shift($segments);
             [$id, $alias] = explode($this->separator, $list, 2);
             $vars['listId'] = $id;
         }
 
         if ($vars['ctrl'] === 'frontusers' && $vars['task'] === 'unsubscribe') {
-            $mail = array_shift($segments);
+            $mail = (string)array_shift($segments);
             [$id, $alias] = explode($this->separator, $mail, 2);
             $vars['mail_id'] = $id;
         }

@@ -279,7 +279,7 @@ const acym_helperBlockSeparator = {
     },
     setVerticalPadding: function ($th) {
         let $parentTable = jQuery($th[0]).closest('.acym__wysid__row__element');
-        if ($parentTable.attr('id') === '' || $parentTable.attr('id') === undefined) {
+        if (!/^[\w-]+$/.test($parentTable.attr('id') || '')) {
             $parentTable.attr('id', this.generatedNewIdParentTable());
         }
 

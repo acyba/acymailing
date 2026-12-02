@@ -21,6 +21,10 @@ function acym_isMuPlugin(string $extension): bool
 
 function acym_getPluginPath(string $plugin): string
 {
+    if (!acym_fileNameValid($plugin)) {
+        return '';
+    }
+
     $corePath = ACYM_BACK.'dynamics'.DS.$plugin.DS.'plugin.php';
     if (file_exists($corePath)) return $corePath;
 

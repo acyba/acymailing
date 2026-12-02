@@ -28,7 +28,7 @@ function acym_getColumns(string $table, bool $acyTable = true, bool $addPrefix =
 
 function acym_secureDBColumn(string $fieldName): string
 {
-    if (preg_match('|[^a-z0-9#_.-]|i', $fieldName) !== 0) {
+    if (preg_match('/^(#__)?[a-z0-9_.-]*$/i', $fieldName) !== 1 || strpos($fieldName, '--') !== false) {
         die('field, table or database "'.acym_escapeHtml($fieldName).'" not secured');
     }
 
@@ -54,7 +54,7 @@ function acym_getDatabases(): array
 
 function acym_addLimit(string &$query, int $limit = 1, ?int $offset = null): void
 {
-    if (strpos($query, 'LIMIT ') !== false) {
+    if (preg_match('#\sLIMIT\s+\d+(\s*,\s*\d+)?\s*$#i', $query)) {
         return;
     }
 

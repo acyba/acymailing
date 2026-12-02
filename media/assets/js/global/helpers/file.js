@@ -14,7 +14,7 @@ const acym_helperFile = {
 
             jQuery('#' + mapId, window.parent.document).val(currentPath + '/' + mapData);
             jQuery('#' + mapId + 'suppr', window.parent.document).css('display', '');
-            jQuery('#' + mapId + 'selection', window.parent.document).html(mapData);
+            jQuery('#' + mapId + 'selection', window.parent.document).text(mapData);
 
             jQuery('#acym__campaign__email__' + mapId, window.parent.document).closest('.reveal-overlay').trigger('click');
         });

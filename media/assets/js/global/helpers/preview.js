@@ -28,7 +28,7 @@ const acym_helperPreview = {
 
         //Add the iframe
         let newContent = '<div class="cell auto"></div>';
-        newContent += '<iframe id="' + idIframe + '" src="about:blank" frameborder="0" class="cell shrink" style="width: 100%"></iframe>';
+        newContent += '<iframe id="' + idIframe + '" src="about:blank" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" frameborder="0" class="cell shrink" style="width: 100%"></iframe>';
         newContent += '<div class="cell auto"></div>';
         newContent += '<div class="acym__fadeout"></div>';
         newContent += '<i class="acymicon-keyboard-arrow-down acym__preview__extend acym__preview__toggle acym__preview-toggle"></i>';
@@ -149,7 +149,7 @@ const acym_helperPreview = {
 
         if ($savedStylesheet !== undefined && $savedStylesheet !== '') {
             setTimeout(function () {
-                $iframeHead.append('<style>' + $savedStylesheet + '</style>');
+                $iframeHead.append(jQuery('<style>').text($savedStylesheet));
             }, 100);
         }
 
@@ -174,7 +174,7 @@ const acym_helperPreview = {
         if ($mailContent !== '') {
             let $mailStylesheet = jQuery('.acym__hidden__mail__stylesheet').val();
             if ($mailStylesheet !== undefined && $mailStylesheet !== '') {
-                $iframeHead.append('<style>' + $mailStylesheet + '</style>');
+                $iframeHead.append(jQuery('<style>').text($mailStylesheet));
             }
             $iframeBody.html('');
             $iframeBody.append($mailContent);

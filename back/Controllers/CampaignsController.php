@@ -86,11 +86,12 @@ class CampaignsController extends AcymController
     public function ajaxCountNumberOfRecipients(): void
     {
         $listsSelected = acym_getVar('array', 'listsSelected', []);
+        $listClass = new ListClass();
+        $listClass->onlyManageableLists($listsSelected);
         if (empty($listsSelected)) {
             acym_sendAjaxResponse('', ['recipients' => 0]);
         }
 
-        $listClass = new ListClass();
         acym_sendAjaxResponse('', ['recipients' => $listClass->getTotalSubCount($listsSelected)]);
     }
 

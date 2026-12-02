@@ -6,6 +6,8 @@ use AcyMailing\Core\AcymObject;
 
 class PaginationHelper extends AcymObject
 {
+    const NB_PER_PAGE_OPTIONS = [5, 10, 15, 20, 30, 50, 100, 200];
+
     private int $totalNbOfElements;
     private int $currentPage;
     private int $nbPerPage;
@@ -88,16 +90,7 @@ class PaginationHelper extends AcymObject
         echo '</div>';
 
         if (!$dynamics) {
-            $nbPagesOptions = [
-                '5' => 5,
-                '10' => 10,
-                '15' => 15,
-                '20' => 20,
-                '30' => 30,
-                '50' => 50,
-                '100' => 100,
-                '200' => 200,
-            ];
+            $nbPagesOptions = array_combine(self::NB_PER_PAGE_OPTIONS, self::NB_PER_PAGE_OPTIONS);
             echo '<div class="cell '.acym_escape($classDisplayNumber).' grid-x acym_vcenter acym__pagination__pagenb">';
 
             $selectValue = $page === 'archive' ? $this->getListLimit($this->nbPerPage) : $this->getListLimit();
@@ -147,12 +140,12 @@ class PaginationHelper extends AcymObject
         $currentConfig = (int)$this->config->get('list_limit_'.$currentUserId, $default);
         $listLimitSelect = acym_getVar('int', 'acym_pagination_element_per_page', 0);
 
-        if (!empty($listLimitSelect) && $listLimitSelect !== $currentConfig) {
+        if (in_array($listLimitSelect, self::NB_PER_PAGE_OPTIONS, true) && $listLimitSelect !== $currentConfig) {
             $this->config->saveConfig(['list_limit_'.$currentUserId => $listLimitSelect]);
             $currentConfig = $listLimitSelect;
         }
 
-        return $currentConfig ? : $default;
+        return in_array($currentConfig, self::NB_PER_PAGE_OPTIONS, true) ? $currentConfig : $default;
     }
 
     private function getClosest(int $search, array $arr): string

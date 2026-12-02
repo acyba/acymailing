@@ -297,7 +297,7 @@ class Router
         }
 
         // Never allow autologin for administrator accounts
-        if ($user->has_cap('manage_options')) {
+        if ($user->has_cap('manage_options') || !acym_isAutologinAllowedForUser((int)$user->ID)) {
             acym_redirect($cleanedUrl);
         }
 

@@ -102,7 +102,7 @@ class FrontlistsController extends ListsController
 
         foreach ([MailClass::TYPE_WELCOME => 'welcome', MailClass::TYPE_UNSUBSCRIBE => 'unsub'] as $full => $short) {
             $mailId = acym_getVar('int', $short.'mailid', 0);
-            if (empty($data['listInformation']->{$full.'_id'}) && !empty($mailId)) {
+            if (empty($data['listInformation']->{$full.'_id'}) && !empty($mailId) && $mailClass->hasUserAccess($mailId, true)) {
                 $data['listInformation']->{$full.'_id'} = $mailId;
                 $listInfoSave = clone $data['listInformation'];
                 unset($listInfoSave->subscribers);
