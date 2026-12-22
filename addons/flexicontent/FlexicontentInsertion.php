@@ -489,7 +489,7 @@ trait FlexicontentInsertion
                     } elseif (in_array($newfield->field_type, ['select', 'selectmultiple', 'checkbox'])) {
                         $dispVal = $newfield->display;
                     } elseif ($newfield->field_type === 'email' && !empty($newfield->value[0])) {
-                        $newfield->value = unserialize($newfield->value[0]);
+                        $newfield->value = unserialize($newfield->value[0], ['allowed_classes' => false]);
                         if (!empty($newfield->value) && !empty($newfield->value['addr'])) {
                             $dispVal = '<a href="mailto:'.$newfield->value['addr'].'">'.$newfield->value['addr'].'</a>';
                         }

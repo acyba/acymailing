@@ -178,6 +178,7 @@ trait DpcalendarInsertion
         $this->filters = [];
         $this->filters[] = 'event.state = 1';
         $this->filters[] = 'event.access = 1';
+        $this->filters[] = '(event.original_id IS NULL OR event.original_id != -1)';
         $this->searchFields = ['event.id', 'event.title'];
         $this->pageInfo->order = 'event.start_date';
         $this->elementIdTable = 'event';
@@ -259,6 +260,8 @@ trait DpcalendarInsertion
             $where = [];
             $where[] = 'event.`state` = 1';
             $where[] = 'event.`access` = 1';
+            // A recurring series has a hidden parent row (original_id = -1) duplicating its first occurrence
+            $where[] = '(event.`original_id` IS NULL OR event.`original_id` != -1)';
 
             $selectedArea = $this->getSelectedArea($parameter);
             if (!empty($selectedArea)) {

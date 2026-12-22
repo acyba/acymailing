@@ -107,6 +107,10 @@ function acym_head_wp(): void
 
 function acym_includeHeaders(): void
 {
+    if (!acym_isAdmin()) {
+        echo '<!DOCTYPE html><html lang="'.esc_attr(get_bloginfo('language')).'"><head><meta name="viewport" content="width=device-width, initial-scale=1">';
+    }
+
     do_action('acym_head');
 }
 

@@ -107,12 +107,22 @@ class BounceHelper extends AcymObject
             ];
         }
 
-        $this->server = $config['server'];
+        if (
+            !in_array((string)$config['connect_method'], ['', 'imap', 'pop3', 'pear'], true)
+            || !in_array((string)$config['secure_method'], ['', 'ssl', 'tls'], true)
+            || preg_match('/[\s{}]/', (string)$config['server']) === 1
+        ) {
+            acym_enqueueMessage(acym_translation('ACYM_INVALID_MAILBOX_SERVER'), 'error');
+
+            return false;
+        }
+
+        $this->server = (string)$config['server'];
         $this->username = $config['username'];
         $this->password = $config['password'];
         $this->port = $config['port'];
-        $this->connectMethod = $config['connect_method'];
-        $this->secureMethod = $config['secure_method'];
+        $this->connectMethod = (string)$config['connect_method'];
+        $this->secureMethod = (string)$config['secure_method'];
         $this->selfSigned = $config['self_signed'];
         $this->timeout = intval($config['timeout']);
         $this->oAuthToken = $config['bounce_access_token'];
@@ -883,7 +893,7 @@ class BounceHelper extends AcymObject
     {
         if (!empty($this->deletedUsers)) {
             acym_arrayToInteger($this->deletedUsers);
-            $this->userClass->delete($this->deletedUsers);
+            $this->userClass->delete($this->deletedUsers, true);
             $this->deletedUsers = [];
         }
 
@@ -906,7 +916,7 @@ class BounceHelper extends AcymObject
                 if (!empty($bouncedata['bouncedetails'])) {
                     $bouncedetails = acym_loadResult('SELECT `bounce_details` FROM #__acym_mail_stat WHERE mail_id = '.intval($mailid));
                     if (!empty($bouncedetails)) {
-                        $bouncedetails = unserialize($bouncedetails);
+                        $bouncedetails = unserialize($bouncedetails, ['allowed_classes' => false]);
                     } else {
                         $bouncedetails = [];
                     }

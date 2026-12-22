@@ -643,8 +643,14 @@ class FrontusersController extends UsersController
 
         $userSubscriptions = $userClass->getUserSubscriptionById($alreadyExists->id, 'id', false, false, true, false, $mailId, $campaignListOnly);
 
+        $displayedUser = clone $alreadyExists;
+        if ($this->isIdentifiedBySessionOnly($displayedUser)) {
+            // The form is then authenticated by its token, the key must not leak to a request that didn't provide it
+            $displayedUser->key = '';
+        }
+
         $data = [
-            'user' => $alreadyExists,
+            'user' => $displayedUser,
             'mail_id' => $mailId,
             'subscriptions' => $userSubscriptions,
             'lang' => $lang,
@@ -761,17 +767,19 @@ class FrontusersController extends UsersController
         }
 
         // Get the redirect url from the configuration page if specified
-        $redirectUrl = $this->config->get('confirm_redirect');
-        if (!empty($redirectUrl)) {
+        $redirectTemplate = $this->config->get('confirm_redirect');
+        if (!empty($redirectTemplate)) {
             $replace = [];
             // We replace tags in case of the user added some dynamic information to its url.
             foreach ($user as $key => $val) {
-                $replace['{user:'.$key.'}'] = $val;
+                $replace['{user:'.$key.'}'] = rawurlencode((string)$val);
             }
-            $redirectUrl = str_replace(array_keys($replace), $replace, $redirectUrl);
-            acym_redirect($redirectUrl, '', 'message', false);
+            $redirectUrl = str_replace(array_keys($replace), $replace, $redirectTemplate);
+            if (acym_isTrustedResolvedRedirect($redirectTemplate, $redirectUrl)) {
+                acym_redirect($redirectUrl, '', 'message', false);
 
-            return;
+                return;
+            }
         }
 
         acym_redirect(acym_rootURI());

@@ -73,8 +73,8 @@
 							<div class="cell grid-x acym__templates__footer text-center">
 								<div class="cell acym__templates__footer__title" title="<?php echo acym_escape($oneTemplate->name); ?>">
                                     <?php
-                                    if (strlen($oneTemplate->name) > 55) {
-                                        $oneTemplate->name = substr($oneTemplate->name, 0, 50).'...';
+                                    if (mb_strlen($oneTemplate->name) > 55) {
+                                        $oneTemplate->name = mb_substr($oneTemplate->name, 0, 50).'...';
                                     }
                                     echo acym_escapeHtml($oneTemplate->name);
                                     ?>

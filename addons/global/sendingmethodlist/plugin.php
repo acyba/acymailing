@@ -13,6 +13,10 @@ class plgAcymSendingmethodlist extends AcymPlugin
      */
     public function onConfigurationAddTabs(&$tabs): void
     {
+        if (!acym_hasAdminPermissions()) {
+            return;
+        }
+
         $tabs['sending_method_list'] = 'ACYM_SENDING_METHOD_LIST';
     }
 
@@ -63,7 +67,9 @@ class plgAcymSendingmethodlist extends AcymPlugin
     {
         acym_checkToken();
 
-        if (!acym_isAllowed('configuration')) {
+        if (!acym_hasAdminPermissions()) {
+            acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+
             return;
         }
 
@@ -73,10 +79,26 @@ class plgAcymSendingmethodlist extends AcymPlugin
             return;
         }
 
+        if (!empty($formData['sendmail_path'])) {
+            if (is_string($formData['sendmail_path'])) {
+                $formData['sendmail_path'] = trim($formData['sendmail_path']);
+            }
+
+            if (!is_string($formData['sendmail_path']) || !acym_isValidSendmailPath($formData['sendmail_path'])) {
+                if (($formData['mailer_method'] ?? '') === 'sendmail') {
+                    acym_enqueueMessage(acym_translation('ACYM_INVALID_SENDMAIL_PATH'), 'error');
+
+                    return;
+                }
+
+                unset($formData['sendmail_path']);
+            }
+        }
+
         $sendingMethods = $this->getSendingMethodsConfig();
 
         $id = uniqid();
-        if (!empty($formData['id'])) {
+        if (!empty($formData['id']) && is_string($formData['id']) && preg_match('#^[a-z0-9]+$#i', $formData['id'])) {
             $id = $formData['id'];
         }
 
@@ -89,7 +111,9 @@ class plgAcymSendingmethodlist extends AcymPlugin
     {
         acym_checkToken();
 
-        if (!acym_isAllowed('configuration')) {
+        if (!acym_hasAdminPermissions()) {
+            acym_enqueueMessage(acym_translation('ACYM_ACCESS_DENIED'), 'error');
+
             return;
         }
 
@@ -137,7 +161,7 @@ class plgAcymSendingmethodlist extends AcymPlugin
      */
     private function saveSendingMethodsConfig($sendingMethods): void
     {
-        $this->config->saveConfig(['sending_method_list' => json_encode($sendingMethods)]);
+        $this->config->saveConfig(['sending_method_list' => json_encode($sendingMethods, JSON_HEX_TAG)]);
     }
 
     /**

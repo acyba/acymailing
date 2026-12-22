@@ -1,8 +1,8 @@
 === AcyMailing - Custom headers in emails ===
 Contributors: acyba
 Tags: newsletter, acymailing, headers
-Tested up to: 7.1
-Stable tag: 4.5
+Tested up to: 7.2
+Stable tag: 4.6
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 

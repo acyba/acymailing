@@ -54,6 +54,11 @@ function acym_rootURI(bool $pathonly = false, ?string $path = 'siteurl', bool $s
     return $rootURI;
 }
 
+function acym_toTrustedOrigin(string $url): string
+{
+    return $url;
+}
+
 function acym_completeLink(string $link, bool $popup = false, bool $redirect = false, bool $forceNoPopup = false): string
 {
     if (($popup || acym_isNoTemplate()) && $forceNoPopup == false) {

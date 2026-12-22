@@ -41,6 +41,18 @@ const acym_helper = {
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
     },
+    // Foundation builds its plugins from the data-* attributes it finds, so it must only run on AcyMailing markup and only with the plugins AcyMailing uses
+    initFoundation: function () {
+        const usedPlugins = ['abide', 'reveal', 'slider', 'tabs'];
+        Object.keys(Foundation._plugins).forEach(function (plugin) {
+            if (!usedPlugins.includes(plugin)) {
+                delete Foundation._plugins[plugin];
+            }
+        });
+
+        const $containers = jQuery('#acym_form, #acym_wrapper, .acym_front_page, .acym_module');
+        $containers.not($containers.find($containers)).foundation();
+    },
     parseJson: function (json, defaultValue) {
         if (typeof json === 'object' || typeof json === 'undefined') {
             return json;

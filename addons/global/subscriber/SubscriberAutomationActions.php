@@ -203,9 +203,12 @@ trait SubscriberAutomationActions
             if (!empty($query->where)) $execute .= ' WHERE ('.implode(') AND (', $query->where).')';
         } else {
             $customFieldAlreadyExists = acym_loadResult('SELECT COUNT(user_id) FROM #__acym_user_has_field WHERE field_id = '.intval($action['field']));
-            $execute = 'INSERT INTO #__acym_user_has_field ('.$allColumn.') SELECT id AS user_id, '.intval(
+            $execute = 'INSERT INTO #__acym_user_has_field ('.$allColumn.') SELECT user.id AS user_id, '.intval(
                     $action['field']
-                ).' AS field_id, '.$newValue.' AS value FROM #__acym_user AS user WHERE ('.implode(
+                ).' AS field_id, userfield. '.$newValue.' AS value 
+                FROM #__acym_user AS user 
+                JOIN #__acym_user_has_field as userfield ON user.id=userfield.user_id 
+                WHERE ('.implode(
                     ') AND (',
                     $query->where
                 ).') ON DUPLICATE KEY UPDATE '.$column.' = VALUES('.$column.')';

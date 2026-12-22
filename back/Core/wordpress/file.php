@@ -7,6 +7,10 @@ defined('ABSPATH') || die('Restricted Access');
  */
 function acym_fileGetContent(string $url, int $timeout = 10)
 {
+    if (preg_match('#^[a-z][a-z0-9+.-]+:#i', $url) && !preg_match('#^https?://#i', $url)) {
+        return '';
+    }
+
     if (strpos($url, '_custom.ini') !== false && !file_exists($url)) {
         return '';
     }

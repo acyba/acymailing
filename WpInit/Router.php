@@ -18,6 +18,8 @@ class Router
         }
 
         // Make sure we can redirect / download / modify headers if needed after some checks
+        add_action('admin_init', [$this, 'waitHeaders']);
+
         $pages = [
             'automation',
             'bounces',
@@ -38,28 +40,7 @@ class Router
             'stats',
             'users',
         ];
-        $headerPages = [
-            'automation',
-            'bounces',
-            'campaigns',
-            'configuration',
-            'dashboard',
-            'fields',
-            'followups',
-            'forms',
-            'lists',
-            'mails',
-            'override',
-            'queue',
-            'segments',
-            'stats',
-            'users',
-        ];
         foreach ($pages as $page) {
-            if (in_array($page, $headerPages)) {
-                // Ensure we can set headers in the plugin
-                add_action('load-acymailing_page_acymailing_'.$page, [$this, 'waitHeaders']);
-            }
             // Disable WP emojis in AcyMailing only
             add_action('admin_print_scripts-acymailing_page_acymailing_'.$page, [$this, 'disableJsBreakingPages']);
             add_action('admin_print_styles-acymailing_page_acymailing_'.$page, [$this, 'removeCssBreakingPages']);
@@ -88,7 +69,9 @@ class Router
 
     public function waitHeaders()
     {
-        ob_start();
+        if (strpos(acym_getVar('cmd', 'page', ''), ACYM_COMPONENT.'_') === 0 && !(defined('DOING_AJAX') && DOING_AJAX)) {
+            ob_start();
+        }
     }
 
     public function disableJsBreakingPages()

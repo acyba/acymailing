@@ -101,11 +101,11 @@ trait Action
             $type = 'automation_admin';
         }
 
-        $and = acym_getVar('string', 'and_action');
+        $and = acym_getVar('int', 'and_action');
         $this->getSaveActions(empty($id));
 
         $actions = acym_getVar('array', 'acym_action');
-        $mailId = $actions['actions'][$and]['acy_add_queue']['mail_id'];
+        $mailId = (int)($actions['actions'][$and]['acy_add_queue']['mail_id'] ?? 0);
         $mailId = empty($mailId) ? '' : '&id='.$mailId;
 
         $mailClass = new MailClass();

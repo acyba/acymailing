@@ -120,12 +120,18 @@ trait Edition
         }
         $mailboxObject->actions = json_encode($mailboxObject->actions);
 
+        $storedMailbox = empty($mailboxObject->id) ? null : $mailboxClass->getOneById((int)$mailboxObject->id);
+        if (isset($mailboxObject->server) && !$this->isMailboxServerAllowed((string)$mailboxObject->server, (string)($storedMailbox->server ?? ''))) {
+            acym_enqueueMessage(acym_translation('ACYM_MAILBOX_SERVER_INTERNAL'), 'error');
+
+            return;
+        }
+
         if (!empty($mailboxObject->password) && trim($mailboxObject->password, '*') === '') {
             unset($mailboxObject->password);
         }
 
         if (!isset($mailboxObject->password) && !empty($mailboxObject->id)) {
-            $storedMailbox = $mailboxClass->getOneById((int)$mailboxObject->id);
             $storedSettings = [
                 'server' => $storedMailbox->server ?? '',
                 'port' => $storedMailbox->port ?? '',
@@ -160,6 +166,18 @@ trait Edition
         }
 
         $mailbox = (object)$mailbox;
+
+        $storedServer = '';
+        if (($mailbox->id ?? '') === 'configuration') {
+            $storedServer = (string)$this->config->get('bounce_server');
+        } elseif (!empty($mailbox->id)) {
+            $mailboxClass = new MailboxClass();
+            $storedServer = (string)($mailboxClass->getOneById((int)$mailbox->id)->server ?? '');
+        }
+
+        if (!$this->isMailboxServerAllowed((string)($mailbox->server ?? ''), $storedServer)) {
+            acym_sendAjaxResponse(acym_translation('ACYM_MAILBOX_SERVER_INTERNAL'), [], false);
+        }
 
         // If this is not a new mailbox or if it is not from the configuration menu, we need to get the password from the database
         if (!empty($mailbox->id)) {
@@ -196,6 +214,17 @@ trait Edition
         } else {
             acym_sendAjaxResponse(acym_translation('ACYM_CONNECTION_SUCCESSFUL'));
         }
+    }
+
+    private function isMailboxServerAllowed(string $server, string $storedServer = ''): bool
+    {
+        if (acym_hasAdminPermissions() || $this->isSameMailboxHost($server, $storedServer)) {
+            return true;
+        }
+
+        $host = strtok((string)preg_replace('#^(ssl|tls)://#i', '', trim($server)), '/');
+
+        return $host !== false && acym_isPublicUrl('http://'.$host.'/');
     }
 
     private function isSameMailboxHost($submittedServer, $storedServer): bool

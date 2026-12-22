@@ -560,6 +560,22 @@
                         ?>
 					</div>
 				</div>
+                <?php if (ACYM_CMS === 'joomla') { ?>
+					<div class="cell grid-x acym_vcenter">
+						<label class="cell large-3" for="site_root_url">
+                            <?php
+                            echo acym_escapeHtml(acym_translation('ACYM_SITE_URL'));
+                            acym_info(['textShownInTooltip' => 'ACYM_TRUSTED_SITE_URL_DESC']);
+                            ?>
+						</label>
+						<input class="cell large-9"
+						       id="site_root_url"
+						       type="text"
+						       name="config[site_root_url]"
+						       placeholder="<?php echo acym_escape(acym_rootURI()); ?>"
+						       value="<?php echo acym_escape($this->config->get('site_root_url', '')); ?>" />
+					</div>
+                <?php } ?>
 				<div class="cell grid-x acym_vcenter">
 					<label class="cell large-3" for="allowed_files">
                         <?php

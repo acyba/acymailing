@@ -957,8 +957,9 @@ class CampaignClass extends AcymClass
         }
 
         $userClass = new UserClass();
-        $userEmail = acym_currentUserEmail();
-        $user = $userClass->getOneByEmail($userEmail);
+        $user = $userClass->getOneByCMSId(acym_currentUserId());
+        // The key authorizes subscription changes, it is never rendered for a user resolved from the session
+        if (!empty($user)) $user->key = '';
 
         foreach ($return['matchingNewsletters'] as $i => $oneNewsletter) {
             if (isset($translatedEmails[$oneNewsletter->id])) {

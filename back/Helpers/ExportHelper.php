@@ -241,7 +241,7 @@ class ExportHelper extends AcymObject
                 }
 
                 if ($key === 'bounce_details' && !empty($line)) {
-                    $line = @unserialize($line);
+                    $line = @unserialize($line, ['allowed_classes' => false]);
                     if ($line !== false) {
                         $formattedLine = '';
                         foreach ($line as $detailKey => $detailValue) {

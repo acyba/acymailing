@@ -1,5 +1,6 @@
 <?php
 
+use Joomla\CMS\Factory;
 use Joomla\CMS\Uri\Uri;
 
 define('ACYM_CMS', 'joomla');
@@ -64,7 +65,7 @@ define('ACYM_ADMIN_GROUP', 8);
 define('ACYM_PLUGINS_URL', ACYM_BACK);
 define('ACYM_AVAILABLE_PLUGINS', []);
 
-function acym_rootURI(bool $pathonly = false, ?string $path = null): string
+function acym_rootURI(bool $pathonly = false, ?string $path = null, bool $skipMultilingual = false): string
 {
     $url = Uri::root($pathonly, $path);
     $mysitesGuruPos = strpos($url, '/plugins/system/bfnetwork');
@@ -72,5 +73,47 @@ function acym_rootURI(bool $pathonly = false, ?string $path = null): string
         $url = substr($url, 0, $mysitesGuruPos);
     }
 
-    return $url;
+    return acym_toTrustedOrigin($url);
+}
+
+function acym_getTrustedRootURI(): string
+{
+    static $trustedRoot = null;
+
+    if ($trustedRoot === null) {
+        $trustedRoot = trim((string)Factory::getApplication()->get('live_site', ''));
+        if ($trustedRoot === '') {
+            try {
+                $db = Factory::getDbo();
+                $db->setQuery('SELECT `value` FROM #__acym_configuration WHERE `name` = '.$db->quote('site_root_url'));
+                $trustedRoot = trim((string)$db->loadResult());
+            } catch (Throwable $e) {
+                $trustedRoot = '';
+            }
+        }
+    }
+
+    return $trustedRoot;
+}
+
+function acym_toTrustedOrigin(string $url): string
+{
+    $trustedRoot = parse_url(acym_getTrustedRootURI());
+    $parsedUrl = parse_url($url);
+    if (empty($trustedRoot['host']) || empty($parsedUrl['host']) || strcasecmp($parsedUrl['host'], (string)Uri::getInstance()->getHost()) !== 0) {
+        return $url;
+    }
+
+    $app = Factory::getApplication();
+    if (method_exists($app, 'isClient') && $app->isClient('administrator')) {
+        return $url;
+    }
+
+    if (preg_replace('/^www\./', '', strtolower($parsedUrl['host'])) === preg_replace('/^www\./', '', strtolower($trustedRoot['host']))) {
+        return $url;
+    }
+
+    $trustedOrigin = ($trustedRoot['scheme'] ?? 'https').'://'.$trustedRoot['host'].(empty($trustedRoot['port']) ? '' : ':'.$trustedRoot['port']);
+
+    return preg_replace('#^[a-z][a-z0-9+.-]*://[^/?\#]*#i', $trustedOrigin, $url, 1);
 }

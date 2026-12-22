@@ -1,7 +1,7 @@
 jQuery(function($) {
     function acym_front() {
         if (ACYM_CONTROLLER !== 'archive') {
-            jQuery(document).foundation();
+            acym_helper.initFoundation();
         }
         acym_helper.setSubmitButtonGlobal();
         acym_helper.setButtonRadio();

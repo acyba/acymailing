@@ -17,7 +17,6 @@ global $_PLUGINS;
 if (!class_exists('cbTabHandler') || !method_exists($_PLUGINS, 'registerFunction') || class_exists('getAcymTab')) return;
 
 $_PLUGINS->registerFunction('onUserActive', 'userActivated', 'getAcymTab');
-$_PLUGINS->registerFunction('onAfterDeleteUser', 'userDelete', 'getAcymTab');
 $_PLUGINS->registerFunction('onBeforeUserBlocking', 'onBeforeUserBlocking', 'getAcymTab');
 
 class getAcymTab extends cbTabHandler
@@ -217,20 +216,6 @@ class getAcymTab extends cbTabHandler
         }
 
         $userClass->unsubscribe([$acyUser->id], $unsubLists);
-    }
-
-    public function userDelete($cbUser, $success)
-    {
-        if (!$this->installed) return $this->errorMessage;
-        if (!$success) return '';
-
-        $userClass = new UserClass();
-        $user = $userClass->getOneByEmail($cbUser->email);
-        if (!empty($user->id)) {
-            $userClass->delete([$user->id]);
-        }
-
-        return '';
     }
 
     public function userActivated($cbUser, $success)

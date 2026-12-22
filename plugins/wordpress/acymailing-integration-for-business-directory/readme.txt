@@ -1,8 +1,8 @@
 === AcyMailing integration for Business Directory ===
 Contributors: acyba
 Tags: newsletter, integration, acymailing, business
-Tested up to: 7.1
-Stable tag: 4.0
+Tested up to: 7.2
+Stable tag: 4.1
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 

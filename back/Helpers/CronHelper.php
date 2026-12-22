@@ -269,6 +269,7 @@ class CronHelper extends AcymObject
 
         if (!empty($configLicenseKey) && $configLicenseKey === $callLicenseKey) {
             $this->config->saveConfig(['license_key' => '', 'active_cron' => 0]);
+            acym_syncAutomatedTasksCron(false);
         }
 
         exit;

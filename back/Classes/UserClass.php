@@ -836,7 +836,7 @@ class UserClass extends AcymClass
             return;
         }
 
-        $currentSubscriber = $this->getOneByEmail(acym_currentUserEmail());
+        $currentSubscriber = $this->getOneByCMSId(acym_currentUserId());
         $currentSubscriberId = empty($currentSubscriber) ? 0 : (int)$currentSubscriber->id;
         $selfManagement = !empty($currentSubscriberId) && in_array($currentSubscriberId, $elements);
 
@@ -861,7 +861,9 @@ class UserClass extends AcymClass
     public function delete(array $elements, bool $forceDelete = false): int
     {
         acym_arrayToInteger($elements);
-        $this->onlyManageableUsers($elements);
+        if (!$forceDelete) {
+            $this->onlyManageableUsers($elements);
+        }
 
         if (empty($elements)) {
             return 0;
@@ -1315,17 +1317,12 @@ class UserClass extends AcymClass
 
     public function isIdentifiedAs(?object $identifiedUser, string $email): bool
     {
-        $identifiedEmails = [];
-        if (!empty($identifiedUser->email)) {
-            $identifiedEmails[] = strtolower($identifiedUser->email);
+        if (empty($identifiedUser)) {
+            $identifiedUser = $this->getOneByCMSId(acym_currentUserId());
         }
 
-        $currentEmail = acym_currentUserEmail();
-        if (!empty($currentEmail)) {
-            $identifiedEmails[] = strtolower($currentEmail);
-        }
-
-        return in_array(strtolower($email), $identifiedEmails, true);
+        // A site account email is not proof of ownership, only a key-identified or cms_id-linked subscriber is
+        return !empty($identifiedUser->email) && strtolower($identifiedUser->email) === strtolower($email);
     }
 
     public function sendIdentification(int $userId): bool
@@ -1711,14 +1708,14 @@ class UserClass extends AcymClass
         }
     }
 
-    public function synchDeleteCmsUser(string $userEmail): void
+    public function synchDeleteCmsUser(int $cmsUserId): void
     {
-        $acyUser = $this->getOneByEmail($userEmail);
+        $acyUser = $this->getOneByCMSId($cmsUserId);
 
         if (empty($acyUser)) return;
 
         if ($this->config->get('regacy', '0') == 1 && $this->config->get('regacy_delete', '0') == 1) {
-            $this->delete([$acyUser->id]);
+            $this->delete([$acyUser->id], true);
         } else {
             acym_query('UPDATE #__acym_user SET `cms_id` = 0 WHERE `id` = '.intval($acyUser->id));
         }
@@ -1881,8 +1878,7 @@ class UserClass extends AcymClass
         }
 
         $user = $this->getOneById($subscriberId);
-        $userEmail = acym_currentUserEmail();
-        if (!empty($user) && $user->email === $userEmail) {
+        if (!empty($user->cms_id) && (int)$user->cms_id === $userId) {
             return true;
         }
 

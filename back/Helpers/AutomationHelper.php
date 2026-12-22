@@ -58,10 +58,12 @@ class AutomationHelper extends AcymObject
      */
     public function addFlag(int $id, bool $reset = false): void
     {
+        $flag = 'a'.intval($id).'a';
+
         // In MySQL, the ORDER BY and LIMIT are not supported with "IN" or in UPDATE queries... If you know how to optimize it, feel free to do so
         if (!empty($this->orderBy) || !empty($this->limit)) {
             $flagQuery = 'UPDATE #__acym_user';
-            $flagQuery .= ' SET automation = CONCAT(automation, "a'.intval($id).'a")';
+            $flagQuery .= ' SET automation = IF(automation LIKE "%'.$flag.'%", automation, CONCAT(automation, "'.$flag.'"))';
             $flagQuery .= ' WHERE id IN (
 			SELECT id FROM (SELECT user.id FROM #__acym_user AS user';
             if (!empty($this->join)) $flagQuery .= ' JOIN '.implode(' JOIN ', $this->join);
@@ -74,14 +76,14 @@ class AutomationHelper extends AcymObject
             $flagQuery = 'UPDATE #__acym_user AS user ';
             if (!empty($this->join)) $flagQuery .= ' JOIN '.implode(' JOIN ', $this->join);
             if (!empty($this->leftjoin)) $flagQuery .= ' LEFT JOIN '.implode(' LEFT JOIN ', $this->leftjoin);
-            $flagQuery .= ' SET user.automation = CONCAT(user.automation, "a'.intval($id).'a")';
+            $flagQuery .= ' SET user.automation = IF(user.automation LIKE "%'.$flag.'%", user.automation, CONCAT(user.automation, "'.$flag.'"))';
             if (!empty($this->where)) $flagQuery .= ' WHERE ('.implode(') AND (', $this->where).')';
         }
         acym_query($flagQuery);
 
         $this->join = [];
         $this->leftjoin = [];
-        $this->where = $reset ? [] : ['user.automation '.($this->excludeSelected ? 'NOT ' : '').'LIKE "%a'.intval($id).'a%"'];
+        $this->where = $reset ? [] : ['user.automation '.($this->excludeSelected ? 'NOT ' : '').'LIKE "%'.$flag.'%"'];
         $this->orderBy = '';
         $this->limit = '';
     }

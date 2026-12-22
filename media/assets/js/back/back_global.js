@@ -1,7 +1,7 @@
 jQuery(function ($) {
     function BackGlobal() {
         const isScenarioEdition = ACYM_CONTROLLER === 'scenarios' && ACYM_TASK === 'edit_scenario';
-        jQuery(document).foundation();
+        acym_helper.initFoundation();
 
         acym_helper.setSubmitButtonGlobal();
         acym_helper.preventEnter();

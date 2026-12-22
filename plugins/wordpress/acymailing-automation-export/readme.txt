@@ -1,8 +1,8 @@
 === AcyMailing - Export users in automations ===
 Contributors: acyba
 Tags: newsletter, automation, automatic newsletter, export
-Tested up to: 7.1
-Stable tag: 4.8
+Tested up to: 7.2
+Stable tag: 4.9
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 

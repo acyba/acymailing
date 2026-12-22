@@ -31,10 +31,6 @@ trait EditorActions
         acym_checkToken();
         $videoUrl = acym_getVar('string', 'url', '');
 
-        if (!acym_isValidUrl($videoUrl)) {
-            acym_sendAjaxResponse('', [], false);
-        }
-
         $image = '';
         $imageName = '';
 
@@ -55,8 +51,8 @@ trait EditorActions
             $image = 'https://www.dailymotion.com/thumbnail/video/'.$dailymotionImage;
             $imageName = $dailymotionMatch[2];
         } elseif (!empty($vimeoMatch)) {
-            $image = unserialize(file_get_contents('https://vimeo.com/api/v2/video/'.$vimeoMatch[5].'.php'));
-            $image = $image[0]['thumbnail_large'];
+            $vimeoData = json_decode((string)@file_get_contents('https://vimeo.com/api/v2/video/'.$vimeoMatch[5].'.json'), true);
+            $image = is_string($vimeoData[0]['thumbnail_large'] ?? null) ? $vimeoData[0]['thumbnail_large'] : '';
             $imageName = $vimeoMatch[5];
         }
 
@@ -233,6 +229,9 @@ trait EditorActions
                         $mailId = $translationId;
                     }
                 }
+            } else {
+                // The main version is tested as is, the language of the test recipient must not select another version
+                $mailerHelper->forcedLanguage = $this->config->get('multilingual_default');
             }
         }
 

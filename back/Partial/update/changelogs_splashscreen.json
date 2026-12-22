@@ -1,5 +1,5 @@
 {
-    "max_version": "11.2.0",
+    "max_version": "11.3.0",
     "splash_content": [
         {
             "menu_title": "Improvements",
@@ -8,35 +8,23 @@
             "articles": [
                 {
                     "title": "Security tightening",
-                    "desc": "Security issues have been fixed and parts of the code has been hardened to better follow our coding standards."
+                    "desc": "Security issues have been fixed, their details are available on the security page of our website."
                 },
                 {
-                    "title": "Sending domains transfer",
-                    "desc": "[sending service] When switching to another license, your sending domains are now automatically moved to this new license."
+                    "title": "Identification email",
+                    "desc": "Subscribers whose record is not linked to their site account now receive an identification email before changing their subscriptions, and the archive is no longer personalised for them."
                 },
                 {
-                    "title": "User profile design",
-                    "desc": "We improved the coherence of the design of the user profile page."
+                    "title": "User profile loading speed",
+                    "desc": "Page loading speed has been improved for the user profile form."
                 },
                 {
-                    "title": "Missing unsubscribe link",
-                    "desc": "A notification message has been added when queueing an email without an unsubscribe link when using our sending service."
+                    "title": "Scheduled task option",
+                    "desc": "A new option in the advanced queue process settings lets you disable the scheduled task created on your website."
                 },
                 {
-                    "title": "Gmail and Outlook renewal",
-                    "desc": "The automatic tasks now keep your Gmail and Outlook authentication alive for the sending and the bounce handling, even on websites using them rarely, and warn you in the automatic tasks report if it could not be renewed."
-                },
-                {
-                    "title": "Anonymous tracking statistics",
-                    "desc": "Statistics are now shown as total numbers instead of percentages when the anonymous tracking option is enabled."
-                },
-                {
-                    "title": "Gmail and Outlook login",
-                    "desc": "The Gmail and Outlook authentications do not display an error after succeeding anymore, are protected against forged requests and pre-select the configured account. The misleading \"port 465 is closed\" warning is not displayed for Outlook anymore."
-                },
-                {
-                    "title": "Unsubscriptions tab performance",
-                    "desc": "The \"Unsubscriptions\" tab of a list opens again on websites with a large history: the unsubscribe reasons have now better performance."
+                    "title": "Follow-up emails listing",
+                    "desc": "The design of the emails listing in a follow-up has been improved."
                 }
             ]
         },
@@ -46,20 +34,28 @@
             "title": "THE FIXES INCLUDED IN THIS VERSION",
             "articles": [
                 {
-                    "title": "Statistics after bounce deletion",
-                    "desc": "The detailed statistics of a campaign are displayed again when a subscriber was deleted by the \"Action after the maximum number of tries\" bounce option. The failed sending was recorded after the subscriber deletion, which left statistics attached to a subscriber that no longer existed."
+                    "title": "Subscriber deletion",
+                    "desc": "Subscribers can be deleted again through the REST API and the bounce rules."
                 },
                 {
-                    "title": "Social icons on Windows",
-                    "desc": "The social media icons imported in the editor are displayed again in the received emails on Windows servers. Their address contained backslashes, the existing emails and templates are fixed automatically during the update."
+                    "title": "Scheduled task removal",
+                    "desc": "The scheduled task created on your website is now removed when the automated tasks are deactivated, and the option disabling it in the advanced queue process settings is taken into account."
                 },
                 {
-                    "title": "Do not remind me link",
-                    "desc": "The do not remind me link has been fixed in the header notifications."
+                    "title": "Anchor links",
+                    "desc": "Anchor links work again in the online version of a campaign."
                 },
                 {
-                    "title": "Automatic only sending",
-                    "desc": "The manual send process is no longer allowed when the \"Automatic only\" option is selected in the configuration."
+                    "title": "Automations OR blocks",
+                    "desc": "A security has been added on automations to handle ones with a large number of OR blocks."
+                },
+                {
+                    "title": "Set user value operators",
+                    "desc": "Fixed the add and subtract operators in the set user value automations action."
+                },
+                {
+                    "title": "Multilingual test sending",
+                    "desc": "Sending a test of the main version of a multilingual campaign now sends that version, instead of the version matching the language of the test recipient."
                 }
             ]
         },
@@ -69,12 +65,35 @@
             "title": "WHAT CHANGED FOR JOOMLA",
             "articles": [
                 {
-                    "title": "Internal URLs indexing",
-                    "desc": "Search engines no longer index internal AcyMailing URLs: the AJAX URL printed in pages showing an AcyMailing menu item (profile, lists, archive...) now redirects to the homepage when opened directly."
+                    "title": "Template selection window",
+                    "desc": "The \"Start from\" template selection window is no longer empty when editing an email from a scenario, an automation or a follow-up while a template has a long name containing accented or special characters."
                 },
                 {
-                    "title": "Front-end campaign editing",
-                    "desc": "Editing a campaign from the front-end no longer creates a new campaign or denies access when leaving the \"Choose a template\" step."
+                    "title": "DPCalendar recurring events",
+                    "desc": "[add-ons] The first date of a DPCalendar recurring event is no longer inserted twice in your emails."
+                }
+            ]
+        },
+        {
+            "menu_title": "WordPress",
+            "menu_icon": "acymicon-wordpress",
+            "title": "WHAT CHANGED FOR WORDPRESS",
+            "articles": [
+                {
+                    "title": "Online version width",
+                    "desc": "The online version of a campaign now has the correct width on mobile devices."
+                },
+                {
+                    "title": "ACF fields duplication",
+                    "desc": "The content of the ACF fields of an article is not repeated several times anymore in the emails of a multilingual campaign."
+                },
+                {
+                    "title": "Multilingual translations",
+                    "desc": "The texts AcyMailing adds in an email, like the \"Read more\" link of an article, are now translated in the language of the version being sent, instead of the language of the WordPress profile of the user editing or sending the campaign."
+                },
+                {
+                    "title": "Multilingual licence check",
+                    "desc": "The licence of multilingual websites is no longer seen as invalid when it is checked outside of the administration."
                 }
             ]
         }

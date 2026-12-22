@@ -367,7 +367,7 @@ class MigrationHelper extends AcymObject
         $templates = $mailClass->encode($templates);
 
         foreach ($templates as $oneTemplate) {
-            $oneTemplateStyles = unserialize($oneTemplate->styles);
+            $oneTemplateStyles = unserialize($oneTemplate->styles, ['allowed_classes' => [\stdClass::class]]);
 
             foreach ($oneTemplateStyles as $key => $value) {
                 if (strpos($key, 'tag_') !== false) {
@@ -603,7 +603,7 @@ class MigrationHelper extends AcymObject
                     $value = json_encode($returnedValues);
                 }
                 if ('option' === $columnConnection[$key]) {
-                    $options = unserialize($value);
+                    $options = unserialize($value, ['allowed_classes' => [\stdClass::class]]);
                     if (empty($options)) {
                         continue;
                     }
@@ -719,7 +719,7 @@ class MigrationHelper extends AcymObject
 
             $mailStylesheet = $oneMail->stylesheet;
 
-            $templateStyles = unserialize($oneMail->styles);
+            $templateStyles = unserialize($oneMail->styles, ['allowed_classes' => [\stdClass::class]]);
 
             if ($templateStyles !== false) {
                 foreach ($templateStyles as $key => $value) {
@@ -756,7 +756,7 @@ class MigrationHelper extends AcymObject
             ];
 
             if (!empty($oneMail->attach)) {
-                $attachments = unserialize($oneMail->attach);
+                $attachments = unserialize($oneMail->attach, ['allowed_classes' => [\stdClass::class]]);
                 foreach ($attachments as $oneAttachment) {
                     $fileName = substr($oneAttachment->filename, strrpos($oneAttachment->filename, DS));
                     $uploadFolder = str_replace(['/', '\\'], DS, acym_getFilesFolder());
@@ -999,8 +999,8 @@ class MigrationHelper extends AcymObject
 
         $migratedRules = [];
         foreach ($rules as $oneRule) {
-            $actionUser = unserialize($oneRule->action_user);
-            $actionMessage = unserialize($oneRule->action_message);
+            $actionUser = unserialize($oneRule->action_user, ['allowed_classes' => false]);
+            $actionMessage = unserialize($oneRule->action_message, ['allowed_classes' => false]);
 
             $actionsOnUsers = [];
             if (!empty($actionUser['unsub'])) $actionsOnUsers[] = 'unsubscribe_user';
@@ -1027,7 +1027,7 @@ class MigrationHelper extends AcymObject
                 'active' => intval($oneRule->published),
                 'ordering' => intval($oneRule->ordering),
                 'regex' => acym_escapeDB($oneRule->regex),
-                'executed_on' => acym_escapeDB(json_encode(array_keys(unserialize($oneRule->executed_on)))),
+                'executed_on' => acym_escapeDB(json_encode(array_keys(unserialize($oneRule->executed_on, ['allowed_classes' => false])))),
                 'execute_action_after' => empty($actionUser['min']) ? 0 : intval($actionUser['min']),
                 'increment_stats' => empty($actionUser['stats']) ? 0 : intval($actionUser['stats']),
                 'action_user' => acym_escapeDB(json_encode($actionsOnUsers)),

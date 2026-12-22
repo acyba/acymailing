@@ -52,6 +52,10 @@ trait Cms
         $errorLoad = [];
 
         foreach ($decodedLanguages as $code => $content) {
+            if (!in_array($code, $installedLanguages, true)) {
+                continue;
+            }
+
             if (empty($content)) {
                 $errorLoad[] = $code;
                 continue;

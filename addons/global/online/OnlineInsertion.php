@@ -24,7 +24,7 @@ trait OnlineInsertion
 
         $information = [];
         if (ACYM_CMS === 'joomla') {
-            $baseUrlValue = ACYM_J50 ? \Joomla\CMS\Uri\Uri::root() : JURI::root();
+            $baseUrlValue = acym_rootURI();
             $information = [
                 'site_name' => [
                     'label' => acym_translation('ACYM_SITE_NAME'),

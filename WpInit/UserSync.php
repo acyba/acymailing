@@ -131,10 +131,7 @@ class UserSync
 
     public function synchDeleteUsers($userId)
     {
-        $cmsUser = get_user_by('id', $userId);
-        if (empty($cmsUser->user_email)) return;
-
         $userClass = new UserClass();
-        $userClass->synchDeleteCmsUser($cmsUser->user_email);
+        $userClass->synchDeleteCmsUser(intval($userId));
     }
 }

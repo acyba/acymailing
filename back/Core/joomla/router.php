@@ -160,13 +160,13 @@ function acym_loadCmsScripts(): void
     acym_addScript(false, ACYM_JS.'libraries/jquery-ui.min.js?v='.filemtime(ACYM_MEDIA.'js'.DS.'libraries'.DS.'jquery-ui.min.js'));
 }
 
-function acym_redirect(string $url, string $msg = '', string $msgType = 'message', bool $safe = false): void
+function acym_redirect(string $url, string $msg = '', string $msgType = 'message', bool $safe = true): void
 {
     $msg = acym_translation($msg);
     $acyapp = acym_getGlobal('app');
 
-    if ($safe && !acym_checkRedirect($url)) {
-        $url = acym_rootURI();
+    if (acym_hasDangerousUrlScheme($url) || ($safe && !acym_checkRedirect($url))) {
+        $url = acym_getRedirectFallbackUrl();
         acym_enqueueMessage(acym_translation('ACYM_REDIRECT_NOT_ALLOWED'), 'warning');
     }
 

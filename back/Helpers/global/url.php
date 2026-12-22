@@ -121,7 +121,7 @@ function acym_currentURL(): string
 
     $requestUri = acym_getVar('string', 'REQUEST_URI', '', 'SERVER');
 
-    return $protocol.'://'.$host.$requestUri;
+    return acym_toTrustedOrigin($protocol.'://'.$host.$requestUri);
 }
 
 function acym_cleanUrl(string $url, array $parametersToRemove): string
@@ -188,9 +188,46 @@ function acym_isValidUrl(string $url): bool
         return true;
     }
 
-    $headers = @get_headers($url);
+    if (!acym_isPublicUrl($url)) {
+        return false;
+    }
+
+    $headers = @get_headers($url, false, stream_context_create(['http' => ['follow_location' => 0, 'timeout' => 3]]));
 
     return !empty($headers) && strpos($headers[0], '200');
+}
+
+function acym_isPublicUrl(string $url): bool
+{
+    $parsedUrl = acym_parseUrl($url);
+    if (
+        !is_array($parsedUrl)
+        || empty($parsedUrl['host'])
+        || !in_array(strtolower($parsedUrl['scheme'] ?? ''), ['http', 'https'], true)
+        || isset($parsedUrl['user'])
+        || isset($parsedUrl['pass'])
+    ) {
+        return false;
+    }
+
+    $host = trim($parsedUrl['host'], '[]');
+    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : gethostbynamel($host);
+    if (empty($ips)) {
+        return false;
+    }
+
+    foreach ($ips as $ip) {
+        $packedIp = @inet_pton($ip);
+        if ($packedIp !== false && strlen($packedIp) === 16 && in_array(substr($packedIp, 0, 12), [str_repeat("\0", 12), str_repeat("\0", 10)."\xff\xff"], true)) {
+            $ip = inet_ntop(substr($packedIp, 12));
+        }
+
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 function acym_isImageUrl(string $url): bool
@@ -202,47 +239,88 @@ function acym_isImageUrl(string $url): bool
 
 function acym_checkRedirect(string $redirectUrl): bool
 {
-    $config = acym_config();
-    $allowedHosts = $config->get('allowed_hosts', '');
-    $allowedHosts = str_replace(',', '|', $allowedHosts);
-    $allowedHosts = str_replace(['https://', 'http://', 'www.'], '', $allowedHosts);
+    // Browsers drop tabs and line breaks, trim control characters and read \ as /, so the URL is checked the way they will follow it
+    $url = str_replace('\\', '/', preg_replace('/[\t\n\r]+/', '', trim($redirectUrl, "\x00..\x20")));
+    if ($url === '') {
+        return true;
+    }
 
-    $regex = trim(preg_replace('#[^a-z0-9\|\.]#i', '', $allowedHosts), '|');
-    if (empty($regex) || $regex == 'all' || empty($redirectUrl)) return true;
+    $allowedHosts = acym_getAllowedRedirectHosts();
+    if ($allowedHosts === null) {
+        return true;
+    }
 
-    preg_match('#^(https?://)?(www.)?([^/]*)#i', $redirectUrl, $resultsurl);
-    $domainredirect = preg_replace('#[^a-z0-9\.]#i', '', @$resultsurl[3]);
-    if (preg_match('#^'.$regex.'$#i', $domainredirect)) return true;
+    $parsedUrl = acym_parseUrl(strpos($url, '//') === 0 ? 'http:'.$url : $url);
+    if (!is_array($parsedUrl)) {
+        return false;
+    }
 
-    return false;
+    if (empty($parsedUrl['host'])) {
+        return empty($parsedUrl['scheme']);
+    }
+
+    return in_array(strtolower($parsedUrl['scheme'] ?? ''), ['http', 'https'], true) && in_array(acym_getRedirectHost($url), $allowedHosts, true);
 }
 
-// A redirect target coming from the request may only leave the site when the admin listed the host, acym_checkRedirect alone allows everything as long as allowed_hosts is empty
 function acym_isTrustedRedirect(string $redirectUrl): bool
 {
-    if ($redirectUrl === '') {
+    return $redirectUrl === '' || (!acym_hasDangerousUrlScheme($redirectUrl) && acym_checkRedirect($redirectUrl));
+}
+
+function acym_isTrustedResolvedRedirect(string $template, string $resolvedUrl): bool
+{
+    if ($resolvedUrl === $template) {
         return true;
     }
 
-    // Browsers read //host and /\host as protocol relative, parse_url only reports a host for the first one
-    if (preg_match('~^/[/\\\\]~', $redirectUrl) || acym_hasDangerousUrlScheme($redirectUrl)) {
+    if (acym_hasDangerousUrlScheme($resolvedUrl)) {
         return false;
     }
 
-    $parsedUrl = acym_parseUrl($redirectUrl);
-    if ($parsedUrl === false) {
-        return false;
-    }
-
-    $host = $parsedUrl['host'] ?? '';
-    if (empty($host)) {
+    if (preg_match('#^[a-z][a-z0-9+.\-]*://[^/?\#]+[/?\#]#i', $template, $origin) && strpos($resolvedUrl, $origin[0]) === 0) {
         return true;
     }
 
-    $siteUrl = acym_parseUrl(ACYM_LIVE);
-    if (!empty($siteUrl['host']) && strcasecmp($host, $siteUrl['host']) === 0) {
-        return true;
+    return acym_isTrustedRedirect($resolvedUrl);
+}
+
+/**
+ * @return string[]|null The hosts redirections may go to, without "www.", null when the admin allowed all of them
+ */
+function acym_getAllowedRedirectHosts(): ?array
+{
+    $config = acym_config();
+    $hosts = [];
+
+    foreach (explode(',', $config->get('allowed_hosts', '')) as $allowedHost) {
+        if (strtolower(trim($allowedHost)) === 'all') {
+            return null;
+        }
+        $hosts[] = acym_getRedirectHost($allowedHost);
     }
 
-    return trim(acym_config()->get('allowed_hosts', '')) !== '' && acym_checkRedirect($redirectUrl);
+    $hosts[] = acym_getRedirectHost(ACYM_LIVE);
+    $hosts[] = acym_getRedirectHost($config->get('unsub_redirect_url', ''));
+
+    return array_values(array_unique(array_filter($hosts)));
+}
+
+function acym_getRedirectHost(string $url): string
+{
+    $url = trim($url);
+    if (strpos($url, '//') === 0) {
+        $url = 'http:'.$url;
+    } elseif (strpos($url, '://') === false && strpos($url, '/') !== 0) {
+        $url = 'http://'.$url;
+    }
+
+    $parsedUrl = acym_parseUrl($url);
+    $host = is_array($parsedUrl) && !empty($parsedUrl['host']) ? strtolower($parsedUrl['host']) : '';
+
+    return strpos($host, 'www.') === 0 ? substr($host, 4) : $host;
+}
+
+function acym_getRedirectFallbackUrl(): string
+{
+    return acym_isAdmin() ? acym_completeLink('dashboard', false, true, true) : acym_rootURI();
 }

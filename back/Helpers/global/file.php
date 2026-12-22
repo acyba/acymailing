@@ -733,6 +733,32 @@ function acym_getImageFileExtensions(bool $allowSvg = false): array
     return $imageFormats;
 }
 
+function acym_getLocalImagePath(string $path): string
+{
+    // No url and no stream wrapper, we only read local files
+    if (empty($path) || preg_match('#^[a-z][a-z\d+.-]*://#i', $path) === 1) {
+        return '';
+    }
+
+    // The file must be inside the website's folder
+    $root = rtrim(ACYM_ROOT, DS).DS;
+    if (strpos($path, $root) !== 0 || preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', substr($path, strlen($root))) === 1) {
+        return '';
+    }
+
+    if (!is_file($path) || !is_readable($path)) {
+        return '';
+    }
+
+    // An image extension doesn't tell what the file actually contains, so we check the content itself
+    $imageInfo = @getimagesize($path);
+    if (empty($imageInfo['mime']) || strpos($imageInfo['mime'], 'image/') !== 0) {
+        return '';
+    }
+
+    return $path;
+}
+
 function acym_isSvgFileSafe(string $path): bool
 {
     if (!is_file($path)) {

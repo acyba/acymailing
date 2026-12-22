@@ -192,19 +192,9 @@ trait Followup
             return;
         }
 
-        $mailClass = new MailClass();
-        $favoriteTemplate = $mailClass->getFavoriteTemplateId();
-        $startFrom = empty($favoriteTemplate) ? '' : '&from='.$favoriteTemplate;
         $data = [
             'workflowHelper' => new WorkflowHelper(),
             'followup' => $followup,
-            'linkNewEmail' => acym_completeLink(
-                'mails&task=edit&step=editEmail&type=followup&followup_id='.$id.'&return='.urlencode(
-                    acym_completeLink('campaigns&task=edit&step=followupEmail&id='.$id)
-                ).$startFrom,
-                false,
-                true
-            ),
         ];
 
         $this->breadcrumb[empty($followup->name) ? acym_translation('ACYM_NEW_FOLLOW_UP') : $followup->name] = acym_completeLink(
@@ -401,12 +391,26 @@ trait Followup
     public function createNewFollowupMail(): void
     {
         $this->saveFollowupEmail(false);
-        $linkNewEmail = acym_getVar('string', 'linkNewEmail', '');
+        $id = acym_getVar('int', 'id', 0);
 
-        if (empty($linkNewEmail)) {
+        if (empty($id)) {
             $this->edit();
-        } else {
-            acym_redirect($linkNewEmail);
+
+            return;
         }
+
+        $mailClass = new MailClass();
+        $favoriteTemplate = $mailClass->getFavoriteTemplateId();
+        $startFrom = empty($favoriteTemplate) ? '' : '&from='.$favoriteTemplate;
+
+        acym_redirect(
+            acym_completeLink(
+                'mails&task=edit&step=editEmail&type=followup&followup_id='.$id.'&return='.urlencode(
+                    acym_completeLink('campaigns&task=edit&step=followupEmail&id='.$id)
+                ).$startFrom,
+                false,
+                true
+            )
+        );
     }
 }

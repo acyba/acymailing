@@ -631,7 +631,7 @@ class AcymPlugin extends AcymObject
         $elements = $this->groupByCategory($elements);
 
         $customLayout = ACYM_CUSTOM_PLUGIN_LAYOUT.$this->name.'_auto.php';
-        if (file_exists($customLayout)) {
+        if ($this->config->get('php_overrides', 0) == 1 && file_exists($customLayout)) {
             ob_start();
             require $customLayout;
 

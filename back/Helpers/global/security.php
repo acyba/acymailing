@@ -31,6 +31,11 @@ function acym_escapeHtml(string $text): string
     return acym_escape($text);
 }
 
+function acym_escapeShortcodes(string $text): string
+{
+    return str_replace(['[', ']'], ['&#91;', '&#93;'], $text);
+}
+
 /**
  * To secure text echoed in HTML content, and whitelisting some HTML tags
  * $allowedHtmlTags:

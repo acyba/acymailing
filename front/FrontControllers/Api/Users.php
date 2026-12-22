@@ -77,7 +77,7 @@ trait Users
             $this->sendJsonResponse(['message' => 'User not found.'], 404);
         }
 
-        $affectedRows = $userClass->delete([$user->id]);
+        $affectedRows = $userClass->delete([$user->id], true);
 
         if (empty($affectedRows)) {
             $this->sendJsonResponse(['message' => 'Error deleting user.', 'errors' => $userClass->errors], 500);

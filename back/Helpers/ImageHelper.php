@@ -76,8 +76,11 @@ class ImageHelper extends AcymObject
 
             //We are nice guys... sometimes users use www. or not... so we convert both, same thing for httpS or http
             $imageUrl = acym_internalUrlToPath($imageUrl);
+            if (strpos($imageUrl, 'data:image/') !== 0) {
+                $imageUrl = acym_getLocalImagePath($imageUrl);
+            }
 
-            $newPicture = $this->generateThumbnail($imageUrl);
+            $newPicture = empty($imageUrl) ? [] : $this->generateThumbnail($imageUrl);
 
             $newDimension = 'max-width:'.$this->maxWidth.'px;max-height:'.$this->maxHeight.'px;';
 
@@ -132,6 +135,10 @@ class ImageHelper extends AcymObject
         $paramsPos = strpos($picturePath, '?');
         if ($paramsPos !== false) {
             $picturePath = substr($picturePath, 0, $paramsPos);
+        }
+
+        if (preg_match('#^[a-z][a-z0-9+.-]+:#i', $picturePath) && !preg_match('#^(https?://|data:image/)#i', $picturePath)) {
+            return [];
         }
 
         [$currentwidth, $currentheight] = @getimagesize($picturePath) ?: [0, 0];

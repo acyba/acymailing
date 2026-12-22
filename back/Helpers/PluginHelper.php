@@ -234,10 +234,8 @@ class PluginHelper extends AcymObject
         // Vimeo iframes
         if (preg_match_all('#<iframe[^>]*src="[^"]*vimeo[^"]*/(\d+)([&/\?][^"]*)?"[^>]*>[^<]*</iframe>#Uis', $text, $matches)) {
             foreach ($matches[1] as $key => $match) {
-                $hash = acym_fileGetContent('https://vimeo.com/api/v2/video/'.$match.'.php');
-                // @ on purpose, the unserialize returns false if $hash isn't a serialized data, but it also throws a notice...
-                $hash = @unserialize($hash);
-                if (empty($hash)) continue;
+                $hash = json_decode((string)acym_fileGetContent('https://vimeo.com/api/v2/video/'.$match.'.json'), true);
+                if (empty($hash[0]['thumbnail_large']) || empty($hash[0]['url']) || !is_string($hash[0]['thumbnail_large']) || !is_string($hash[0]['url'])) continue;
 
                 if (strpos($matches[0][$key], ' width="') !== false) {
                     $extension = substr($hash[0]['thumbnail_large'], strrpos($hash[0]['thumbnail_large'], '.'));

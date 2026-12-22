@@ -64,6 +64,7 @@ function acym_makeCurlCall(string $url, array $options = []): array
     $ch = curl_init();
 
     curl_setopt($ch, CURLOPT_URL, $url);
+    curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     if ($method === 'POST') {
         curl_setopt($ch, CURLOPT_POST, true);

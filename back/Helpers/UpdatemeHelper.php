@@ -57,6 +57,22 @@ class UpdatemeHelper extends AcymObject
         return $return;
     }
 
+    /**
+     * The domain identifying this website on our server. It must stay the same on every request,
+     * so it never goes through the multilingual filters that translate the site URL on the front-end
+     */
+    public static function getLicenseDomain(): string
+    {
+        $config = acym_config();
+
+        $customUrl = trim((string)$config->get('different_admin_url_value', ''));
+        if (!empty($config->get('different_admin_url_toggle', 0)) && !empty($customUrl)) {
+            return $customUrl;
+        }
+
+        return rtrim(acym_rootURI(false, null, true), '/').'/';
+    }
+
     public static function getLicenseInfo(bool $ajax = false): void
     {
         // Get any error correctly
@@ -67,11 +83,7 @@ class UpdatemeHelper extends AcymObject
         $url .= '?level='.urlencode(strtolower($config->get('level', 'starter')));
         if (acym_level(ACYM_ESSENTIAL) || $config->get('isTrial', 0) == 1) {
             // Tell the user if the automatic features are available for the current installation
-            if ($config->get('different_admin_url_toggle', 0) === 1) {
-                $url .= '&domain='.$config->get('different_admin_url_value', 0);
-            } else {
-                $url .= '&domain='.urlencode(rtrim(ACYM_LIVE, '/'));
-            }
+            $url .= '&domain='.urlencode(rtrim(self::getLicenseDomain(), '/'));
         }
         // Tell the user if a newer version is available
         $url .= '&version=latest';
@@ -79,8 +91,8 @@ class UpdatemeHelper extends AcymObject
         $warnings = ob_get_clean();
         $result = (!empty($warnings) && acym_isDebug()) ? $warnings : '';
 
-        // Could not load the user information
-        if (empty($userInformation)) {
+        // A partial or failed answer must never overwrite the stored license information
+        if (empty($userInformation['success']) || !isset($userInformation['expiration'])) {
             $config->saveConfig(['lastlicensecheck' => time()]);
             if ($ajax) {
                 acym_sendAjaxResponse(
@@ -91,13 +103,13 @@ class UpdatemeHelper extends AcymObject
                     ],
                     false
                 );
-            } else {
-                return;
             }
+
+            return;
         }
 
         $newConfig = [
-            'latestversion' => $userInformation['latestversion'],
+            'latestversion' => $userInformation['latestversion'] ?? $config->get('latestversion'),
             'expirationdate' => $userInformation['expiration'],
             'lastlicensecheck' => time(),
         ];
@@ -108,6 +120,11 @@ class UpdatemeHelper extends AcymObject
         }
 
         $config->saveConfig($newConfig);
+
+        // The automated tasks cron is removed while the license is invalid, restore it as soon as the license is valid again
+        if ((int)$userInformation['expiration'] >= time()) {
+            acym_syncAutomatedTasksCron(true);
+        }
 
         //check for plugins
         acym_checkPluginsVersion();

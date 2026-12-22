@@ -6,15 +6,6 @@ use AcyMailing\Core\AcymController;
 
 class EntitySelectController extends AcymController
 {
-    public function __construct()
-    {
-        parent::__construct();
-
-        $this->loadScripts = [
-            'all' => ['vue-applications' => ['entity_select']],
-        ];
-    }
-
     public function loadEntityFront(): void
     {
         $entity = acym_getVar('string', 'entity');

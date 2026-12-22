@@ -75,6 +75,8 @@ class MailerHelper extends Mailer
     public array $parameters = [];
 
     private string $userLanguage = '';
+    // Language of the version to send, when the caller picked one instead of letting the recipient's language decide
+    public string $forcedLanguage = '';
     private string $receiverEmail;
 
     // Special send statuses
@@ -258,6 +260,10 @@ class MailerHelper extends Mailer
         } elseif ($mailerMethodConfig === 'sendmail') {
             $this->isSendmail();
             $this->Sendmail = trim($this->getSendingMethodSettings('sendmail_path'));
+            if (!empty($this->Sendmail) && !acym_isValidSendmailPath($this->Sendmail)) {
+                acym_logError('Invalid SendMail path ignored, /usr/sbin/sendmail used instead');
+                $this->Sendmail = '';
+            }
             if (empty($this->Sendmail)) {
                 $this->Sendmail = '/usr/sbin/sendmail';
             }
@@ -573,7 +579,10 @@ class MailerHelper extends Mailer
             $defaultLanguage = $this->config->get('multilingual_default', ACYM_DEFAULT_LANGUAGE);
             $mails = $this->mailClass->getMultilingualMails($mailId);
 
-            $this->userLanguage = !empty($user->language) ? $user->language : $defaultLanguage;
+            $this->userLanguage = empty($this->forcedLanguage) ? ($user->language ?? '') : $this->forcedLanguage;
+            if (empty($this->userLanguage)) {
+                $this->userLanguage = $defaultLanguage;
+            }
 
             if (!empty($mails)) {
                 $languages = array_keys($mails);
@@ -1017,7 +1026,7 @@ class MailerHelper extends Mailer
             $path = $this->removeAdditionalParams($path);
 
             // The file has to be an image located in the website's folder
-            $path = $this->getEmbeddableImagePath($path);
+            $path = acym_getLocalImagePath($path);
             if (empty($path)) {
                 continue;
             }
@@ -1042,32 +1051,6 @@ class MailerHelper extends Mailer
         }
 
         return $embedSuccess;
-    }
-
-    private function getEmbeddableImagePath(string $path): string
-    {
-        // No url and no stream wrapper, we only read local files
-        if (empty($path) || preg_match('#^[a-z][a-z\d+.-]*://#i', $path) === 1) {
-            return '';
-        }
-
-        // The file must be inside the website's folder
-        $root = rtrim(ACYM_ROOT, DS).DS;
-        if (strpos($path, $root) !== 0 || preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', substr($path, strlen($root))) === 1) {
-            return '';
-        }
-
-        if (!is_file($path) || !is_readable($path)) {
-            return '';
-        }
-
-        // An image extension doesn't tell what the file actually contains, so we check the content itself
-        $imageInfo = @getimagesize($path);
-        if (empty($imageInfo['mime']) || strpos($imageInfo['mime'], 'image/') !== 0) {
-            return '';
-        }
-
-        return $path;
     }
 
     public function cleanText(?string $text): string

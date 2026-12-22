@@ -302,7 +302,7 @@ trait Edition
             'task' => 'edit',
             'step' => 'editEmail',
             'type' => $type,
-            'return' => acym_completeLink('scenarios&task=edit&step=editScenario&mailId={mailid}&scenarioId='.$scenarioId.'&stepId='.$options['step_id']),
+            'return' => acym_completeLink('scenarios&task=edit&step=editScenario&mailId={mailid}&scenarioId='.$scenarioId.'&stepId='.urlencode($options['step_id'])),
         ];
 
         // Conditional mail ID

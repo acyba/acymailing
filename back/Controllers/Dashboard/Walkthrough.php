@@ -95,7 +95,7 @@ trait Walkthrough
         }
 
         $data = [
-            'domain' => ACYM_LIVE,
+            'domain' => UpdatemeHelper::getLicenseDomain(),
             'cms' => ACYM_CMS,
             'version' => $this->config->get('version', ''),
             'level' => $this->config->get('level', ''),
@@ -179,7 +179,8 @@ trait Walkthrough
         }
 
         $walkthroughParams = json_decode($this->config->get('walkthrough_params', '[]'), true);
-        if (empty($walkthroughParams['step']) || !method_exists($this, $walkthroughParams['step'])) {
+        $steps = ['stepSenderInformation', 'stepLicense', 'stepFinal', 'stepEditor'];
+        if (empty($walkthroughParams['step']) || !in_array($walkthroughParams['step'], $steps, true)) {
             $this->stepThankYou();
         } else {
             $this->{$walkthroughParams['step']}();

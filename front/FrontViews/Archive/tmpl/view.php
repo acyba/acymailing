@@ -13,9 +13,11 @@
     <?php
     // The email runs in a sandboxed iframe without scripts: links must open outside of it and online-hidden blocks are hidden here
     $archiveHead = '<base target="_blank"><style>.hideonline {display: none !important;}</style>';
-    $emailContent = preg_match('#<head\b[^>]*>#i', $data['mail']->body)
-        ? preg_replace('#<head\b[^>]*>#i', '$0'.$archiveHead, $data['mail']->body, 1)
-        : $archiveHead.$data['mail']->body;
+    // Anchors and empty links must stay in the iframe, whose document URL is about:srcdoc: without it they point at the archive page
+    $mailBody = preg_replace('#<a\s([^>]*?)href=(["\'])(\#[^"\']*)?\2#i', '<a target="_self" $1href="about:srcdoc$3"', $data['mail']->body);
+    $emailContent = preg_match('#<head\b[^>]*>#i', $mailBody)
+        ? preg_replace('#<head\b[^>]*>#i', '$0'.$archiveHead, $mailBody, 1)
+        : $archiveHead.$mailBody;
     ?>
 	<iframe id="email_preview_iframe"
 			title="<?php echo acym_escape($data['mail']->subject); ?>"

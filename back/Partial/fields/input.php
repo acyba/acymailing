@@ -27,7 +27,7 @@
         echo ' aria-required="true"';
     }
     if (isset($data['value'])) {
-        echo ' value="'.acym_escape($data['value']).'"';
+        echo ' value="'.acym_escape(acym_escapeShortcodes((string)$data['value'])).'"';
     }
     if (isset($data['authorizedContent'])) {
         echo ' data-authorized-content="'.acym_escape($data['authorizedContent']).'"';

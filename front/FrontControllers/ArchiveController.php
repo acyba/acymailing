@@ -56,9 +56,12 @@ class ArchiveController extends AcymController
             return;
         }
 
+        $oneMail->subject = $oneMail->subject ?? '';
+
         acym_addMetadata('og:url', acym_frontendLink('archive&task=view&id='.$mailId));
-        acym_addMetadata('og:title', $oneMail->subject ?? '');
-        acym_setPageTitle($oneMail->subject ?? '');
+        acym_addMetadata('og:title', $oneMail->subject);
+        acym_setPageTitle($oneMail->subject);
+        acym_includeHeaders();
 
         // Replace the user Dtexts for the preview if the key/userid here
         $userKeys = acym_getVar('string', 'userid', 0);
@@ -68,10 +71,11 @@ class ArchiveController extends AcymController
             $receiver = acym_loadObject('SELECT * FROM #__acym_user WHERE `id` = '.intval($userId).' AND `key` = '.acym_escapeDB($userKey));
         }
 
-        $currentEmail = acym_currentUserEmail();
-        if (empty($receiver) && !empty($currentEmail)) {
+        if (empty($receiver)) {
             $userClass = new UserClass();
-            $receiver = $userClass->getOneByEmail($currentEmail);
+            $receiver = $userClass->getOneByCMSId(acym_currentUserId());
+            // The key authorizes subscription changes, it is never rendered for a receiver resolved from the session
+            if (!empty($receiver)) $receiver->key = '';
         }
 
         if (empty($receiver)) {
@@ -114,7 +118,6 @@ class ArchiveController extends AcymController
             'receiver' => $receiver,
         ];
 
-        acym_includeHeaders();
         parent::display($data);
 
         // We are forced to use exit because of WordPress that displays a 0 if an exit isn't used
@@ -262,8 +265,9 @@ class ArchiveController extends AcymController
             $params['lists'] = $viewParams['listsSent'];
         }
 
-        if (!empty($viewParams['search'])) {
-            $params['search'] = $viewParams['search'];
+        $search = is_string($viewParams['search']) ? $viewParams['search'] : '';
+        if (!empty($search)) {
+            $params['search'] = $search;
         }
 
         if (!empty($viewParams['displayUserListOnly'])) {
@@ -290,7 +294,7 @@ class ArchiveController extends AcymController
             'userId' => $userId,
             'popup' => '1' === $viewParams['popup'],
             'displayUserListOnly' => '1' === $viewParams['displayUserListOnly'],
-            'search' => $viewParams['search'],
+            'search' => acym_escapeShortcodes($search),
             'actionUrl' => acym_currentURL(),
             'disableButtons' => $disableButtons,
         ];

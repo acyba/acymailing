@@ -45,7 +45,7 @@ function acym_getGroups(): array
     if (empty($roles->roles)) {
         $groups = acym_loadResult('SELECT option_value FROM #__options WHERE option_name = "#__user_roles"');
         if (!empty($groups)) {
-            $groups = unserialize($groups);
+            $groups = unserialize($groups, ['allowed_classes' => false]);
         } else {
             $groups = [];
         }

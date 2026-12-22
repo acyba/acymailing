@@ -83,18 +83,31 @@ function acym_redirect(string $url, string $msg = '', string $msgType = 'message
         $url = acym_rootURI();
     }
 
+    if (acym_hasDangerousUrlScheme($url)) {
+        $url = acym_getRedirectFallbackUrl();
+    } elseif ($safe && acym_getAllowedRedirectHosts() !== null) {
+        add_filter('allowed_redirect_hosts', 'acym_addAllowedRedirectHosts');
+        $url = wp_validate_redirect($url, acym_getRedirectFallbackUrl());
+    }
+
     $wordpressOutput = @ob_get_clean();
     if (headers_sent()) {
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Already escaped output from WordPress itself.
         echo $wordpressOutput;
         acym_addScript(true, 'window.location.href = '.wp_json_encode($url).';');
     } else {
-        if ($safe) {
-            wp_safe_redirect($url);
-        } else {
-            // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- mainly for email links after tracking is applied
-            wp_redirect($url);
-        }
+        // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Validated above with wp_validate_redirect when $safe, unsafe redirects are mainly for email links after tracking is applied
+        wp_redirect($url);
     }
     exit;
+}
+
+function acym_addAllowedRedirectHosts(array $hosts): array
+{
+    foreach (acym_getAllowedRedirectHosts() ?? [] as $host) {
+        $hosts[] = $host;
+        $hosts[] = 'www.'.$host;
+    }
+
+    return $hosts;
 }

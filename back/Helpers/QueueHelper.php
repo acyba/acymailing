@@ -650,7 +650,7 @@ class QueueHelper extends AcymObject
                 break;
             case 'delete':
                 $message .= ' user '.$userId.' deleted';
-                $this->userClass->delete([$userId]);
+                $this->userClass->delete([$userId], true);
                 break;
             case 'block':
                 $message .= ' user '.$userId.' blocked';

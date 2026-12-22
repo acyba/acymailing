@@ -42,6 +42,7 @@ jQuery(function ($) {
         setAclMultiselect();
         setAttachmentsPositionToggle();
         setAutoSendingCounter();
+        setInternalTaskToggle();
         testConnection();
         synchronizebounceAddressFields();
         setCustomAnswersField();
@@ -487,6 +488,19 @@ jQuery(function ($) {
             jQuery('#automatic_sending_speed_too_much').css('display', waitAmount === 0 && timeForOneBatch > processTimeLimit ? 'inline-block' : 'none');
             jQuery('#automatic_sending_speed_too_many_batches').css('display', batchesNumber > 5 ? 'inline-block' : 'none');
         }).trigger('change');
+    }
+
+    function setInternalTaskToggle() {
+        const $section = jQuery('#acym__configuration__queue__internal-task');
+        if (!$section.length) {
+            return;
+        }
+
+        jQuery('[name="config[cron_frequency]"], [name="config[queue_type]"]').on('change', function () {
+            const frequency = parseInt(jQuery('[name="config[cron_frequency]"]').val());
+            const queueType = jQuery('[name="config[queue_type]"]:checked').val();
+            $section.toggle(queueType !== 'manual' && frequency > 0 && frequency !== 900);
+        }).first().trigger('change');
     }
 
     function testConnection() {

@@ -2,6 +2,7 @@
 // context verification
 
 use AcyMailing\Classes\ConfigurationClass;
+use AcyMailing\Controllers\ConfigurationController;
 use AcyMailing\Helpers\SecurityHelper;
 
 /**
@@ -239,4 +240,58 @@ function acym_removeDashboardNotification(string $name): void
     }
 
     $config->saveConfig(['dashboard_notif' => json_encode($existingNotifications)], false);
+}
+
+/**
+ * Create or remove the CMS scheduled task triggering our automated tasks, based on the current configuration
+ */
+function acym_syncAutomatedTasksCron(bool $isLicenseValid): void
+{
+    $config = acym_config();
+    $currentTaskId = (int)$config->get('scheduled_task_id');
+    $frequency = (int)$config->get('cron_frequency');
+
+    //TODO maybe also handle 15min cron like this
+    if (
+        !$isLicenseValid
+        || !acym_level(ACYM_ESSENTIAL)
+        || empty($config->get('active_cron', 0))
+        || empty($config->get('internal_scheduled_task', 1))
+        || $config->get('queue_type') === 'manual'
+        || empty($frequency)
+        || $frequency === 900
+    ) {
+        acym_deleteScheduledTask(
+            [
+                'taskId' => $currentTaskId,
+                'type' => 'plg_task_requests_task_get',
+                'name' => ConfigurationController::CRON_TASK_NAME,
+            ]
+        );
+
+        if (!empty($currentTaskId)) {
+            $config->saveConfig(['scheduled_task_id' => 0]);
+        }
+
+        return;
+    }
+
+    $taskId = (int)acym_scheduleTask(
+        [
+            'title' => 'AcyMailing – Automated tasks',
+            'type' => 'plg_task_requests_task_get',
+            'frequencyInMinutes' => $frequency / 60,
+            'name' => ConfigurationController::CRON_TASK_NAME,
+            'taskFrequency' => 'every_minute',
+            'taskId' => $currentTaskId,
+            'config' => [
+                'cron_security' => $config->get('cron_security'),
+                'cron_key' => $config->get('cron_key'),
+            ],
+        ]
+    );
+
+    if (!empty($taskId) && ACYM_CMS === 'joomla' && $taskId !== $currentTaskId) {
+        $config->saveConfig(['scheduled_task_id' => $taskId]);
+    }
 }

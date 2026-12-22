@@ -133,6 +133,6 @@ class FronturlController extends AcymController
         $tempEmail->body = $url;
         acym_trigger('replaceUserInformation', [&$tempEmail, &$subscriber, true]);
 
-        return $tempEmail->body;
+        return acym_isTrustedResolvedRedirect($url, $tempEmail->body) ? $tempEmail->body : acym_rootURI();
     }
 }

@@ -10,6 +10,10 @@ use Joomla\CMS\Http\HttpFactory;
  */
 function acym_fileGetContent(string $url, int $timeout = 10)
 {
+    if (preg_match('#^[a-z][a-z0-9+.-]+:#i', $url) && !preg_match('#^https?://#i', $url)) {
+        return '';
+    }
+
     ob_start();
     // use the Joomla way first
     $data = '';

@@ -73,10 +73,11 @@ jQuery(function () {
             });
         }
 
-        if (document.getElementById('acym__entity_select') !== null) {
+        const entitySelectElement = document.querySelector('#acym__entity_select.acym__entity_select[data-type="select"]');
+        if (entitySelectElement !== null) {
             const appVue = new Vue({
                 directives: {infiniteScroll},
-                el: '#acym__entity_select',
+                el: entitySelectElement,
                 data: {
                     tableJoin: '',
                     entitiesUnselected: [],
@@ -100,7 +101,7 @@ jQuery(function () {
                     columnsClasses: []
                 },
                 mounted: function () {
-                    let entitySelectContainer = document.getElementById('acym__entity_select');
+                    const entitySelectContainer = this.$el;
                     entitySelectContainer.style.display = 'flex';
                     this.entity = entitySelectContainer.getAttribute('data-entity');
                     this.columnsToDisplay = entitySelectContainer.getAttribute('data-columns').split(',');

@@ -192,7 +192,7 @@ trait Edition
             } else {
                 if (empty($return)) {
                     $httpReferer = acym_getVar('string', 'HTTP_REFERER', '', 'SERVER');
-                    $return = empty($httpReferer) ? '' : $httpReferer;
+                    $return = acym_isTrustedRedirect($httpReferer) ? $httpReferer : '';
                 }
 
                 $notifName = acym_translation('ACYM_NOTIFICATIION_'.strtoupper(substr($mail->name, 4)));
@@ -738,7 +738,7 @@ trait Edition
             acym_getVar('string', 'return', '')
         );
 
-        if (empty($return)) {
+        if (empty($return) || !acym_isTrustedRedirect($return)) {
             $this->listing();
         } else {
             acym_redirect($return);
@@ -824,8 +824,8 @@ trait Edition
                 $return .= '<div class="acym__templates__choose__ribbon htmleditor">'.acym_escapeHtml(acym_translation('ACYM_HTML_EDITOR')).'</div>';
             }
 
-            if (strlen($oneTemplate->name) > 55) {
-                $oneTemplate->name = substr($oneTemplate->name, 0, 50).'...';
+            if (mb_strlen($oneTemplate->name) > 55) {
+                $oneTemplate->name = mb_substr($oneTemplate->name, 0, 50).'...';
             }
             $return .= '</div>
                         <div class="cell grid-x acym__templates__footer text-center">

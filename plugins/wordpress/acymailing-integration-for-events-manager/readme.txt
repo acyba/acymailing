@@ -1,8 +1,8 @@
 === AcyMailing integration for Events Manager ===
 Contributors: acyba
 Tags: newsletter, integration, acymailing, events, events manager
-Tested up to: 7.1
-Stable tag: 5.2
+Tested up to: 7.2
+Stable tag: 5.3
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 

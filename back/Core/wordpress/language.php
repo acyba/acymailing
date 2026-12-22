@@ -63,13 +63,19 @@ function acym_translation(string $key, bool $jsSafe = false, bool $interpretBack
 
     global $acymailingCustomTranslation;
     acym_getCustomTranslation();
+    $customTranslation = $acymailingCustomTranslation[$acymLanguages['currentLanguage']] ?? [];
 
-    if (!empty($acymailingCustomTranslation) && isset($acymailingCustomTranslation[$key])) {
-        $translation = $acymailingCustomTranslation[$key];
+    if (isset($customTranslation[$key])) {
+        $translation = $customTranslation[$key];
     } elseif (!empty($acymailingEnglishText)) {
-        // If there is an english translation, get the WordPress translation. By default, it returns the text passed, so the english translation
-        // phpcs:ignore WordPress.WP.I18n.MissingArgDomain,WordPress.WP.I18n.NonSingularStringLiteralText,WordPress.WP.I18n.NonSingularStringLiteralDomain
-        $translation = empty($textdomain) ? __($acymailingEnglishText) : __($acymailingEnglishText, $textdomain);
+        $translation = $acymailingEnglishText;
+
+        // WordPress only translates in the locale of the current user or of the site, it can't translate in the language we generate the content for
+        if ($acymLanguages['currentLanguage'] === acym_getCmsLocale()) {
+            // If there is an english translation, get the WordPress translation. By default, it returns the text passed, so the english translation
+            // phpcs:ignore WordPress.WP.I18n.MissingArgDomain,WordPress.WP.I18n.NonSingularStringLiteralText,WordPress.WP.I18n.NonSingularStringLiteralDomain
+            $translation = empty($textdomain) ? __($acymailingEnglishText) : __($acymailingEnglishText, $textdomain);
+        }
 
         // If there is no translation on the WordPress side, and we're not in english, take the AcyMailing community translation
         if ($translation === $acymailingEnglishText && $acymLanguages['currentLanguage'] != ACYM_DEFAULT_LANGUAGE) {
@@ -101,7 +107,7 @@ function acym_translation(string $key, bool $jsSafe = false, bool $interpretBack
 function acym_setLanguage(string $lang): string
 {
     global $acymLanguages;
-    $previousLanguage = $acymLanguages['currentLanguage'];
+    $previousLanguage = acym_getLanguageTag();
     $acymLanguages['currentLanguage'] = $lang;
 
     return $previousLanguage;
@@ -158,19 +164,18 @@ function acym_getLanguages(bool $uppercaseLangCode = false, bool $published = fa
     return $result;
 }
 
+function acym_getCmsLocale(): string
+{
+    $currentLocale = acym_isAdmin() ? get_user_locale(acym_currentUserId()) : get_locale();
+
+    return acym_convertWPLocaleToAcyLocale($currentLocale);
+}
+
 function acym_getLanguageTag(bool $simple = false): string
 {
-    if (acym_isAdmin()) {
-        $currentLocale = get_user_locale(acym_currentUserId());
-    } else {
-        $currentLocale = get_locale();
-    }
-
-    $currentLocale = acym_convertWPLocaleToAcyLocale($currentLocale);
-
     global $acymLanguages;
     if (!isset($acymLanguages['currentLanguage'])) {
-        $acymLanguages['currentLanguage'] = $currentLocale;
+        $acymLanguages['currentLanguage'] = acym_getCmsLocale();
     }
 
     return $simple ? substr($acymLanguages['currentLanguage'], 0, 2) : $acymLanguages['currentLanguage'];
@@ -186,12 +191,12 @@ function acym_getSiteLanguageTag(bool $simple = false): string
 function acym_getCustomTranslation()
 {
     global $acymailingCustomTranslation;
-    if (isset($acymailingCustomTranslation)) {
+    $currentLanguage = acym_getLanguageTag();
+    if (isset($acymailingCustomTranslation[$currentLanguage])) {
         return;
     }
 
-    $acymailingCustomTranslation = [];
-    $currentLanguage = acym_getLanguageTag();
+    $acymailingCustomTranslation[$currentLanguage] = [];
     $filePath = ACYM_LANGUAGE.$currentLanguage.'.'.ACYM_LANGUAGE_FILE.'_custom.ini';
     if (file_exists($filePath)) {
         $data = acym_fileGetContent($filePath);
@@ -203,7 +208,7 @@ function acym_getCustomTranslation()
             $keyval = explode('=', $raw);
             $key = array_shift($keyval);
 
-            $acymailingCustomTranslation[$key] = trim(implode('=', $keyval), "\"\r\n\t ");
+            $acymailingCustomTranslation[$currentLanguage][$key] = trim(implode('=', $keyval), "\"\r\n\t ");
         }
     }
 }

@@ -14,18 +14,9 @@ trait Tests
 {
     public function checkContent(): void
     {
-        $campaignClass = new CampaignClass();
-        $mailClass = new MailClass();
+        acym_checkToken();
 
-        $campaignId = acym_getVar('int', 'campaignId', 0);
-        $campaign = $campaignClass->getOneById($campaignId);
-
-        if (empty($campaign)) {
-            acym_sendAjaxResponse(acym_translation('ACYM_CAMPAIGN_NOT_FOUND'), [], false);
-        }
-
-        $mailId = acym_getVar('int', 'mailId', 0);
-        $mail = $mailClass->getOneById(empty($mailId) ? $campaign->mail_id : $mailId);
+        $mail = $this->getMailToTest();
 
         $result = '';
         $spamWords = [
@@ -228,18 +219,9 @@ trait Tests
 
     public function checkLinks(): void
     {
-        $campaignClass = new CampaignClass();
-        $mailClass = new MailClass();
+        acym_checkToken();
 
-        $campaignId = acym_getVar('int', 'campaignId', 0);
-        $campaign = $campaignClass->getOneById($campaignId);
-
-        if (empty($campaign)) {
-            acym_sendAjaxResponse(acym_translation('ACYM_CAMPAIGN_NOT_FOUND'), [], false);
-        }
-
-        $mailId = acym_getVar('int', 'mailId', 0);
-        $mail = $mailClass->getOneById(empty($mailId) ? $campaign->mail_id : $mailId);
+        $mail = $this->getMailToTest();
 
         acym_trigger('replaceContent', [&$mail, false]);
         $userClass = new UserClass();
@@ -265,7 +247,11 @@ trait Tests
 
             $processed[] = $oneURL;
 
-            $headers = @get_headers($oneURL);
+            if (!acym_isPublicUrl($oneURL)) {
+                continue;
+            }
+
+            $headers = @get_headers($oneURL, false, stream_context_create(['http' => ['follow_location' => 0, 'timeout' => 3]]));
             $headers = is_array($headers) ? implode("\n ", $headers) : $headers;
 
             if (empty($headers) || preg_match('#^HTTP/.*\s+[(200|301|302|304)]+\s#i', $headers) !== 1) {
@@ -281,11 +267,41 @@ trait Tests
         acym_sendAjaxResponse('', ['result' => $result]);
     }
 
+    private function getMailToTest(): object
+    {
+        $campaignClass = new CampaignClass();
+        $campaignId = acym_getVar('int', 'campaignId', 0);
+        $campaign = $campaignClass->getOneById($campaignId);
+
+        if (empty($campaign)) {
+            acym_sendAjaxResponse(acym_translation('ACYM_CAMPAIGN_NOT_FOUND'), [], false);
+        }
+
+        if (!$campaignClass->hasUserAccess($campaignId)) {
+            acym_sendAjaxResponse(acym_translation('ACYM_ACCESS_DENIED'), [], false);
+        }
+
+        $mailClass = new MailClass();
+        $mailId = acym_getVar('int', 'mailId', 0);
+        if (!empty($mailId) && $mailClass->getMainMailId($mailId) !== (int)$campaign->mail_id) {
+            acym_sendAjaxResponse(acym_translation('ACYM_ACCESS_DENIED'), [], false);
+        }
+
+        $mail = $mailClass->getOneById(empty($mailId) ? $campaign->mail_id : $mailId);
+        if (empty($mail)) {
+            acym_sendAjaxResponse(acym_translation('ACYM_EMAIL_NOT_FOUND'), [], false);
+        }
+
+        return $mail;
+    }
+
     public function spamTestResults(): void
     {
-        $url = acym_getVar('string', 'url', '');
+        acym_checkToken();
 
-        if (empty($url) || strpos($url, 'mailtester.') === false) {
+        $url = (string)acym_getVar('string', 'acym_spamtest_url', '', 'SESSION');
+
+        if (preg_match('#^https?://#i', $url) !== 1) {
             acym_sendAjaxResponse('Invalid URL', [], false);
         }
 
@@ -372,6 +388,7 @@ trait Tests
                         if (preg_match('#^https?://#i', (string)($spamtestSystem['displayURL'] ?? '')) === 1 && $mailerHelper->sendOne($mailId, $receiver)) {
                             $success = true;
                             $data['url'] = $spamtestSystem['displayURL'];
+                            acym_setSession('acym_spamtest_url', $spamtestSystem['displayURL']);
                             $data['lang'] = acym_getLanguageTag(true);
                         } else {
                             $message = $mailerHelper->reportMessage;

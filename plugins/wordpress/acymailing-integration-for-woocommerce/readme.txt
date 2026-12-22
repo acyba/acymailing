@@ -1,8 +1,8 @@
 === AcyMailing integration for WooCommerce ===
 Contributors: acyba
 Tags: newsletter, integration, acymailing, woocommerce
-Tested up to: 7.1
-Stable tag: 8.3
+Tested up to: 7.2
+Stable tag: 8.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 

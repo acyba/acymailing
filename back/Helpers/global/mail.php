@@ -13,6 +13,19 @@ function acym_getEmailCssFixes(): string
     return $emailFixes;
 }
 
+function acym_isValidSendmailPath(string $path): bool
+{
+    if (!preg_match('#^(/[A-Za-z0-9_.-]+)+$#D', $path) || preg_match('#/\.\.?(/|$)#', $path)) {
+        return false;
+    }
+
+    if (!preg_match('#^(sendmail|exim4?|ssmtp|msmtp|qmail-inject)(\.[a-z0-9]+)?$#iD', basename($path))) {
+        return false;
+    }
+
+    return !@is_file($path) || @is_executable($path);
+}
+
 function acym_getMailThumbnail(?string $thumbnail): string
 {
     $sources = [

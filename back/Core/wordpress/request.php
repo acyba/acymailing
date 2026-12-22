@@ -90,7 +90,7 @@ function acym_makeCurlCall(string $url, array $options = []): array
 
     $args['headers'] = $headers;
 
-    $response = wp_remote_request($url, $args);
+    $response = wp_safe_remote_request($url, $args);
 
     if (is_wp_error($response)) {
         return ['error' => $response->get_error_message(), 'status_code' => 0];

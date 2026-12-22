@@ -185,7 +185,7 @@ class plgSystemAcymtriggers extends CMSPlugin
 
 
         $userClass = new UserClass();
-        $userClass->synchDeleteCmsUser($user['email']);
+        $userClass->synchDeleteCmsUser(intval($user['id']));
 
         return true;
     }

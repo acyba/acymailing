@@ -23,9 +23,13 @@ class UsersController extends AcymController
         parent::__construct();
 
         $this->breadcrumb[acym_translation('ACYM_SUBSCRIBERS')] = acym_completeLink('users');
+        $entitySelect = ['vue-applications' => ['entity_select']];
         $this->loadScripts = [
-            'edit' => ['datepicker'],
-            'all' => ['vue-applications' => ['entity_select']],
+            'edit' => array_merge(['datepicker'], $entitySelect),
+            'listing' => $entitySelect,
+            'import' => $entitySelect,
+            'genericimport' => $entitySelect,
+            'export' => $entitySelect,
         ];
     }
 

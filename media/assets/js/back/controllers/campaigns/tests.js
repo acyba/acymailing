@@ -89,7 +89,7 @@ jQuery(function ($) {
                     let testerCall = setInterval(function () {
                         nbTesterCalls++;
                         // Proxy through backend to avoid CORS issues
-                        acym_helper.get(`${ACYM_AJAX_URL}&ctrl=campaigns&task=spamTestResults&url=${encodeURIComponent(result.data.url)}`).then(res => {
+                        acym_helper.get(`${ACYM_AJAX_URL}&ctrl=campaigns&task=spamTestResults`).then(res => {
                             const data = res.error ? {status: false, title: res.message} : res.data;
                             if (data.status !== false) {
                                 clearInterval(testerCall);

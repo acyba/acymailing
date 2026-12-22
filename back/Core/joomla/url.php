@@ -20,7 +20,7 @@ function acym_route(string $url, bool $xhtml = true): string
 
 function acym_baseURI(bool $pathonly = false): string
 {
-    return Uri::base($pathonly);
+    return acym_toTrustedOrigin(Uri::base($pathonly));
 }
 
 function acym_completeLink(string $link, bool $popup = false, bool $redirect = false, bool $forceNoPopup = false): string
@@ -47,10 +47,10 @@ function acym_frontendLink(string $link, bool $complete = true, bool $sef = true
         $sh404SEF = acym_isExtensionActive('com_sh404sef') && defined('SH404SEF_IS_RUNNING') && SH404SEF_IS_RUNNING == 1;
         if ($sh404SEF && class_exists('Sh404sefHelperGeneral') && method_exists('Sh404sefHelperGeneral', 'getSefFromNonSef')) {
             // sh404 generates a PHP notice when the content language is missing in Joomla
-            return @Sh404sefHelperGeneral::getSefFromNonSef($link);
+            return acym_toTrustedOrigin((string)@Sh404sefHelperGeneral::getSefFromNonSef($link));
         } else {
             try {
-                return Route::link('site', $link, true, 0, true);
+                return acym_toTrustedOrigin(Route::link('site', $link, true, 0, true));
             } catch (Exception $e) {
             }
         }
@@ -66,7 +66,7 @@ function acym_backendLink(string $link): string
     $link = 'index.php?option='.ACYM_COMPONENT.'&ctrl='.$link;
 
     try {
-        return Route::link('administrator', $link, true, 0, true);
+        return acym_toTrustedOrigin(Route::link('administrator', $link, true, 0, true));
     } catch (Exception $e) {
     }
 
