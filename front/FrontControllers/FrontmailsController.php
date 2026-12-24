@@ -21,9 +21,7 @@ class FrontmailsController extends MailsController
             }
         }
 
-        $this->loadScripts = [
-            'edit' => ['editor-wysid'],
-        ];
+        $this->loadScripts = [];
 
         $this->menuAlias = [
             'index.php?option=com_acym&view=frontcampaigns&layout=listing' => 'index.php?option=com_acym&view=frontcampaigns&layout=campaigns',

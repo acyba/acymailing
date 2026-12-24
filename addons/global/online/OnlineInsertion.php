@@ -96,6 +96,9 @@ trait OnlineInsertion
                     document.getElementById('acym__popup__online__tagtext').removeAttribute('readonly');
                 }
 
+                const themeZone = document.getElementById('acym__popup__online__theme__zone');
+                if (themeZone) themeZone.style.display = tagName === 'readonline' ? '' : 'none';
+
                 setOnlineTag();
             }
 
@@ -116,12 +119,7 @@ trait OnlineInsertion
 
                     if (selectedOnlineDText === 'readonline') {
                         const themeInput = document.querySelector('input[name="acym__popup__online__theme"]');
-                        tag += '|theme:';
-                        if (themeInput && themeInput.value === '1') {
-                            tag += '1';
-                        } else {
-                            tag += '0';
-                        }
+                        tag += '|theme:' + (themeInput && themeInput.checked ? '1' : '0');
                     }
 
                     tag += `}${getTagText()}{/${selectedOnlineDText}}`;

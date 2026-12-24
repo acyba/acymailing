@@ -1385,18 +1385,51 @@ class MailerHelper extends Mailer
                 $this->addAttachment($attachment->filename, $attachment->name);
             }
         } else {
-            $attachStringHTML = '<fieldset><legend>'.acym_translation('ACYM_ATTACHMENTS').'</legend><table>';
-            foreach ($attachments as $attachment) {
-                $attachStringHTML .= '<tr><td><a href="'.$attachment->url.'" target="_blank">'.$attachment->name.'</a></td></tr>';
-            }
-            $attachStringHTML .= '</table></fieldset>';
-
-            if ($this->config->get('attachments_position', 'bottom') === 'top') {
-                $this->Body = $attachStringHTML.'<br />'.$this->Body;
-            } else {
-                $this->Body .= '<br />'.$attachStringHTML;
-            }
+            $this->insertInBody(
+                $this->getAttachmentsBlock($attachments),
+                $this->config->get('attachments_position', 'bottom') === 'top'
+            );
         }
+    }
+
+    /**
+     * Styles are inline: this runs after prepareEmailContent(), so Emogrifier has already passed.
+     * A table rather than the <fieldset> of old, which Outlook renders badly.
+     */
+    private function getAttachmentsBlock(array $attachments): string
+    {
+        $block = '<table align="center" border="0" cellpadding="0" cellspacing="0" width="'.EditorHelper::CANVAS_WIDTH.'"'
+                 .' style="width:'.EditorHelper::CANVAS_WIDTH.'px;max-width:100%;margin:0 auto;font-family:Helvetica,Arial,sans-serif;font-size:13px">';
+        $block .= '<tr><td style="padding:12px 0 4px 0;font-weight:bold">'.acym_escapeHtml(acym_translation('ACYM_ATTACHMENTS')).'</td></tr>';
+
+        foreach ($attachments as $attachment) {
+            $block .= '<tr><td style="padding:2px 0">';
+            $block .= '<a href="'.acym_escape($attachment->url).'" target="_blank">'.acym_escapeHtml($attachment->name).'</a>';
+            $block .= '</td></tr>';
+        }
+
+        return $block.'</table>';
+    }
+
+    private function insertInBody(string $html, bool $atTop): void
+    {
+        // By position, not str_replace: an Html block can carry a second <body> and the block would be inserted twice
+        if ($atTop && preg_match('#<body\b[^>]*>#i', $this->Body, $matches, PREG_OFFSET_CAPTURE)) {
+            $insertAt = $matches[0][1] + strlen($matches[0][0]);
+            $this->Body = substr($this->Body, 0, $insertAt).$html.substr($this->Body, $insertAt);
+
+            return;
+        }
+
+        $closingBody = strripos($this->Body, '</body>');
+        if (!$atTop && $closingBody !== false) {
+            $this->Body = substr($this->Body, 0, $closingBody).$html.substr($this->Body, $closingBody);
+
+            return;
+        }
+
+        // No <body> to insert into: the mail is a bare fragment
+        $this->Body = $atTop ? $html.$this->Body : $this->Body.$html;
     }
 
     private function replaceDynamicContent(int $mailId): void
@@ -1676,13 +1709,14 @@ class MailerHelper extends Mailer
 
     private function inlineCSS(int $mailId): void
     {
+        // Reset before the early return: finalizeHtmlStructure() reads it, an empty mail would get the previous mail's CSS
+        global $acymailingEmogrifiedMediaCSS;
+        $acymailingEmogrifiedMediaCSS = '';
+
         $mail = empty($mailId) ? $this : $this->defaultMail[$mailId];
         if (empty($mail->body)) {
             return;
         }
-
-        global $acymailingEmogrifiedMediaCSS;
-        $acymailingEmogrifiedMediaCSS = '';
 
         $style = $this->getEmailStylesheet($mail);
         // Inline styles for mail client compatibility: https://www.caniemail.com/features/html-style/
@@ -1733,9 +1767,19 @@ class MailerHelper extends Mailer
         // Source: https://designmodo.com/html-css-emails/#:~:text=words%20of%20wisdom-,Internal%C2%A0CSS,-Undoubtedly%2C%20one%20of
         // Apparently only for Yahoo on Android: https://www.caniemail.com/features/html-style/
         global $acymailingEmogrifiedMediaCSS;
+
+        // Without this, a client in dark mode inverts the email on its own terms. `only light` keeps the design as
+        // authored; a mail that ships a `prefers-color-scheme` rule (the Block Editor's dark mode) handles both.
+        $colorScheme = strpos($acymailingEmogrifiedMediaCSS, 'prefers-color-scheme') === false ? 'only light' : 'light dark';
+        $finalContent .= '<meta name="color-scheme" content="'.$colorScheme.'" />'."\n";
+        $finalContent .= '<meta name="supported-color-schemes" content="'.$colorScheme.'" />'."\n";
+
         $finalContent .= '<style>'.$acymailingEmogrifiedMediaCSS.'</style>';
         $finalContent .= '<!--[if mso]><style type="text/css">#acym__wysid__template center > table { width: 580px; }</style><![endif]-->';
         $finalContent .= '<!--[if !mso]><!--><style>#acym__wysid__template center > table { width: 100%; }</style><!--<![endif]-->';
+        // Block Editor canvas: Outlook's Word engine ignores `max-width`. Targets the id on purpose, Emogrifier's
+        // HtmlPruner strips the .acym-email-canvas class once its rules are inlined.
+        $finalContent .= '<!--[if mso]><style type="text/css">#acym-email-canvas { width: '.EditorHelper::CANVAS_WIDTH.'px; }</style><![endif]-->';
 
         if (!empty($mail->headers)) {
             $finalContent .= $mail->headers;

@@ -1,6 +1,9 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View file, its variables are local to the include scope, not true globals.
 // context verification
+
+use AcyMailing\Classes\MailClass;
+
 ?>
 <div id="acym__wysid__top-toolbar" class="grid-x cell">
 	<div class="cell grid-x" id="acym__wysid__top-toolbar__actions">
@@ -15,7 +18,7 @@
 			<i id="acym__wysid__view__smartphone" class="cell shrink acymicon-mobile text-center acym__wysid__top-toolbar__icon"></i>
 		</div>
 		<div class="cell grid-x small-4 align-right">
-            <?php if (!empty($data['mail']) && $data['mail']->type == $data['mailClass']::TYPE_OVERRIDE) { ?>
+            <?php if (!empty($data['mail']) && $data['mail']->type === MailClass::TYPE_OVERRIDE) { ?>
 				<a href="<?php echo acym_escapeUrl(ACYM_DOCUMENTATION.'main-pages/email-overrides/edition'); ?>"
 				   class="cell small-6 medium-shrink margin-bottom-0 acym_vcenter"
 				   target="_blank">

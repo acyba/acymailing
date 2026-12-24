@@ -125,4 +125,15 @@
             justify-content: center;
         }
     }
+
+    // Dynamic text picker opener sitting next to a text field, inside the field's grid-x wrapper
+    .acym__dtext__field-button {
+        align-self: center;
+        margin-left: .5rem;
+
+        &:dir(rtl) {
+            margin-right: .5rem;
+            margin-left: 0;
+        }
+    }
 }

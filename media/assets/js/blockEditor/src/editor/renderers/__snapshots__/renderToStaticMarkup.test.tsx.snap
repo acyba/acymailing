@@ -1,0 +1,251 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`export du document > correspond au HTML de référence 1`] = `
+"<!DOCTYPE html>
+<html>
+<head>
+<style>p { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 14px; font-weight: normal; color: #000000; }
+a:not(.acym__wysid__content-no-settings-style) { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 14px; font-weight: normal; color: #0000F1; }
+span.acym_link { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 14px; font-weight: normal; color: #0000F1; }
+li { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 14px; font-weight: normal; color: #000000; }
+h1 { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 34px; font-weight: normal; color: #000000; }
+h2 { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 30px; font-weight: normal; color: #000000; }
+h3 { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 28px; font-weight: normal; color: #000000; }
+h4 { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 24px; font-weight: normal; color: #000000; }
+h5 { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 20px; font-weight: normal; color: #000000; }
+h6 { font-family: "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif; font-size: 18px; font-weight: normal; color: #000000; }
+table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+img { -ms-interpolation-mode: bicubic; }
+td, div, p, h1, h2, h3, h4, h5, h6, a, li { mso-line-height-rule: exactly; mso-hyphenate: none; }
+@media only screen and (max-width: 596px) { .acym-stack-col { display: block !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important; } }
+.acym-force-mobile .acym-stack-col { display: block !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important; }
+@media only screen and (max-width: 596px) { #acym-email-canvas { width: 100% !important; } }
+@media only screen and (max-width: 596px) { .acym-fluid-images img { max-width: 100% !important; } .acym-fluid-images img[width][height] { height: auto !important; } }
+.acym-force-mobile .acym-fluid-images img { max-width: 100% !important; } .acym-force-mobile .acym-fluid-images img[width][height] { height: auto !important; }
+.acym-email-backdrop { padding: 32px 0px 32px 0px; }
+</style>
+</head>
+<body style="margin:0;padding:0">
+<table class="acym-email-wrapper" align="center" width="100%" bgcolor="#F5F5F5" background="https://example.org/backdrop.jpg" role="presentation" cellSpacing="0" cellPadding="0" border="0" style="background-color:#F5F5F5;background-image:url(&quot;https://example.org/backdrop.jpg&quot;);background-size:cover;background-repeat:no-repeat;background-position:center;min-height:100%;width:100%">
+<tbody>
+<tr>
+<td class="acym-email-backdrop" style="color:#262626;font-family:&quot;Helvetica Neue&quot;, &quot;Arial Nova&quot;, &quot;Nimbus Sans&quot;, Arial, sans-serif;font-size:16px;font-weight:400;letter-spacing:0.15008px;line-height:1.5">
+<table id="acym-email-canvas" class="acym-email-canvas" align="center" width="580" bgcolor="#FFFFFF" background="https://example.org/canvas.jpg" style="margin:0 auto;max-width:580px;background-color:#FFFFFF;background-image:url(&quot;https://example.org/canvas.jpg&quot;);background-size:cover;background-repeat:no-repeat;background-position:center" role="presentation" cellSpacing="0" cellPadding="0" border="0">
+<tbody>
+<tr style="width:100%">
+<td>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="padding:16px 24px 8px 24px">
+<h1 style="color:#000000;font-size:34px;font-family:&quot;Helvetica Neue&quot;, &quot;Arial Nova&quot;, &quot;Nimbus Sans&quot;, Arial, sans-serif;font-weight:normal;text-align:left;margin:0">Bonjour</h1>
+</td>
+</tr>
+</tbody>
+</table>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="color:#000000;font-size:14px;font-family:&quot;Helvetica Neue&quot;, &quot;Arial Nova&quot;, &quot;Nimbus Sans&quot;, Arial, sans-serif;font-weight:normal;padding:8px 24px 16px 24px">Un paragraphe avec un <a href="https://example.org">lien</a>.</td>
+</tr>
+</tbody>
+</table>
+<table class="acym-fluid-images" role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="padding:16px 24px 16px 24px;text-align:center">
+<a href="https://example.org" style="text-decoration:none" target="_blank" rel="noopener noreferrer">
+<img alt="Logo" src="https://example.org/logo.png" width="200" style="width:200px;height:auto;outline:none;border:none;text-decoration:none;vertical-align:middle;display:block;margin-left:auto;margin-right:auto;max-width:100%"/>
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="text-align:center;padding:16px 24px 16px 24px">
+<a class="acym-button" href="https://example.org" style="color:#FFFFFF;font-size:16px;font-weight:bold;background-color:#1F6F6B;border-radius:4px;display:inline-block;padding:12px 20px;text-decoration:none" target="_blank" rel="noopener noreferrer">
+<span>
+<!--[if mso]>
+<i style="letter-spacing: 20px;mso-font-width:-100%;mso-text-raise:18pt" hidden>&nbsp;</i>
+<![endif]-->
+</span>
+<span class="acym-button-label" style="mso-text-raise:9pt">Voir en ligne</span>
+<span>
+<!--[if mso]>
+<i style="letter-spacing: 20px;mso-font-width:-100%" hidden>&nbsp;</i>
+<![endif]-->
+</span>
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="padding:16px 24px 16px 24px">
+<table role="presentation" align="center" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;margin:0 auto;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="border-top:1px solid #CCCCCC;font-size:0;line-height:0;mso-line-height-rule:exactly"> </td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="border-collapse:collapse">
+<tbody>
+<tr>
+<td height="24" style="height:24px;font-size:0;line-height:0;mso-line-height-rule:exactly"> </td>
+</tr>
+</tbody>
+</table>
+<table id="ancre-colonnes" role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="padding:16px 24px 16px 24px">
+<table align="center" width="100%" cellPadding="0" border="0" style="table-layout:fixed;border-collapse:collapse">
+<tbody style="width:100%">
+<tr style="width:100%">
+<td class="acym-stack-col" style="box-sizing:border-box;vertical-align:middle;padding-left:0;padding-right:8px;width:266px;background-color:#EEF2F5;background-image:url(&quot;https://example.org/col.jpg&quot;);background-size:cover;background-repeat:no-repeat;background-position:center" bgcolor="#EEF2F5" background="https://example.org/col.jpg" width="266" valign="middle">
+<!--[if gte mso 9]>
+<v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:258px;">
+<v:fill type="frame" src="https://example.org/col.jpg" color="#EEF2F5" />
+<v:textbox style="mso-fit-shape-to-text:true" inset="0,0,0,0">
+<![endif]-->
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="color:#000000;font-size:14px;font-family:&quot;Helvetica Neue&quot;, &quot;Arial Nova&quot;, &quot;Nimbus Sans&quot;, Arial, sans-serif;font-weight:normal">Colonne de gauche</td>
+</tr>
+</tbody>
+</table>
+<!--[if gte mso 9]>
+</v:textbox>
+</v:rect>
+<![endif]-->
+</td>
+<td class="acym-stack-col" style="box-sizing:border-box;vertical-align:middle;padding-left:8px;padding-right:0;width:266px" width="266" valign="middle">
+<table class="acym-fluid-images" role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td>
+<img alt="Photo" src="https://example.org/photo.jpg" width="258" style="width:258px;height:auto;outline:none;border:none;text-decoration:none;vertical-align:middle;display:block;max-width:100%"/>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+<table id="ancre-conteneur" role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="background-color:#EEEEEE;background-image:url(&quot;https://example.org/container.jpg&quot;);background-size:cover;background-repeat:no-repeat;background-position:center" bgcolor="#EEEEEE" background="https://example.org/container.jpg">
+<!--[if gte mso 9]>
+<v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:580px;">
+<v:fill type="frame" src="https://example.org/container.jpg" color="#EEEEEE" />
+<v:textbox style="mso-fit-shape-to-text:true" inset="0,0,0,0">
+<![endif]-->
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="padding:16px 24px 16px 24px">
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="color:#000000;font-size:14px;font-family:&quot;Helvetica Neue&quot;, &quot;Arial Nova&quot;, &quot;Nimbus Sans&quot;, Arial, sans-serif;font-weight:normal">Contenu dans un conteneur</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+<!--[if gte mso 9]>
+</v:textbox>
+</v:rect>
+<![endif]-->
+</td>
+</tr>
+</tbody>
+</table>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="text-align:center;padding:16px 24px 16px 24px">
+<table cellPadding="0" cellSpacing="0" role="presentation" style="display:inline-table">
+<tbody>
+<tr>
+<td style="padding-left:0">
+<a href="https://facebook.com/acymailing" target="_blank" rel="noopener noreferrer" title="Facebook" style="text-decoration:none">
+<img src="https://example.org/media/com_acym/images/logo/facebook.png" alt="Facebook" width="32" height="32" style="display:block;border:none"/>
+</a>
+</td>
+<td style="padding-left:8px">
+<a href="https://x.com/acymailing" target="_blank" rel="noopener noreferrer" title="X" style="text-decoration:none">
+<img src="https://example.org/media/com_acym/images/logo/x.png" alt="X" width="32" height="32" style="display:block;border:none"/>
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td style="text-align:center;padding:16px 24px 16px 24px">
+<a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer" style="text-decoration:none">
+<img src="https://example.org/thumb.jpg" alt="[ACYM_THUMBNAIL]" width="532" style="width:532px;max-width:100%;height:auto;display:block;margin:0 auto;border:none"/>
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+<table role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td>
+<p>Bloc HTML brut</p>
+</td>
+</tr>
+</tbody>
+</table>
+<table class="acym-fluid-images" role="presentation" width="100%" cellPadding="0" cellSpacing="0" border="0" style="width:100%;border-collapse:collapse">
+<tbody>
+<tr>
+<td>{joomlacontent:12}</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>"
+`;

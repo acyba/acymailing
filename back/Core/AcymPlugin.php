@@ -106,8 +106,63 @@ class AcymPlugin extends AcymObject
         $this->logFilename = acym_getErrorLogFilename(empty($this->name) ? get_class($this) : $this->name);
     }
 
+    // One slot per options tab, null when a tab has no listing
+    public static array $collectedListings = [];
+
+    protected static function collectListing(array $listing): void
+    {
+        $index = count(PluginHelper::$collectedOptions);
+        self::$collectedListings = array_pad(self::$collectedListings, $index, null);
+        self::$collectedListings[$index] = $listing;
+    }
+
+    private static function extractListingFilters(string $zoneContent): array
+    {
+        if (strpos($zoneContent, 'plugin_listing_filters') === false) {
+            return [];
+        }
+
+        if (function_exists('libxml_use_internal_errors')) {
+            libxml_use_internal_errors(true);
+        }
+
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$zoneContent, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        $selects = (new \DOMXPath($dom))->query('//*[@id="plugin_listing_filters"]//select[@name]');
+
+        $filters = [];
+        foreach ($selects as $select) {
+            $options = [];
+            $value = '';
+            foreach ($select->getElementsByTagName('option') as $option) {
+                $optionValue = $option->getAttribute('value');
+                $options[] = ['value' => $optionValue, 'label' => trim($option->textContent)];
+                if ($option->hasAttribute('selected')) {
+                    $value = $optionValue;
+                }
+            }
+            $filters[] = [
+                'name' => $select->getAttribute('name'),
+                'options' => $options,
+                'value' => $value === '' && !empty($options) ? $options[0]['value'] : $value,
+            ];
+        }
+
+        return $filters;
+    }
+
     protected function displaySelectionZone(string $zoneContent): void
     {
+        if (PluginHelper::$jsonMode) {
+            // In JSON mode, the zone content is collected by getElementsListing/getCategoryListing, only its filters are
+            // read here: the selects of #plugin_listing_filters, the same ones WYSID sends with each listing request
+            $index = count(PluginHelper::$collectedOptions);
+            if (!empty(self::$collectedListings[$index])) {
+                self::$collectedListings[$index]['filters'] = self::extractListingFilters($zoneContent);
+            }
+
+            return;
+        }
         ?>
 		<p class="acym__wysid__right__toolbar__p acym__wysid__right__toolbar__p__open acym__title">
             <?php echo acym_escapeHtml(acym_translation('ACYM_CONTENT_TO_INSERT')); ?><i class="acymicon-keyboard-arrow-up"></i>
@@ -393,6 +448,29 @@ class AcymPlugin extends AcymObject
 
     protected function getElementsListing(array $options): string
     {
+        if (PluginHelper::$jsonMode) {
+            $items = [];
+            $idKey = $options['id'] ?? 'id';
+            $header = empty($options['header']) ? [] : $options['header'];
+            if (!empty($options['rows'])) {
+                foreach ($options['rows'] as $row) {
+                    $item = ['id' => $row->$idKey];
+                    foreach ($header as $column => $colDef) {
+                        $item[$column] = $row->$column ?? '';
+                    }
+                    $items[] = $item;
+                }
+            }
+            self::collectListing([
+                'type' => 'elements',
+                'items' => $items,
+                'idKey' => $idKey,
+                'labelKey' => empty($header) ? null : array_key_first($header),
+                'total' => (int)($this->pageInfo->total ?? count($items)),
+            ]);
+            return '';
+        }
+
         if ($this->pageInfo->loadMore) {
             ob_start();
             $this->displayInnerListing($options);
@@ -488,6 +566,24 @@ class AcymPlugin extends AcymObject
 
     protected function getCategoryListing(): string
     {
+        if (PluginHelper::$jsonMode) {
+            $categories = [];
+            if (!empty($this->catvalues)) {
+                foreach ($this->catvalues as $oneCat) {
+                    if (empty($oneCat->value)) continue;
+                    $categories[] = [
+                        'id' => $oneCat->value,
+                        'label' => $oneCat->text,
+                    ];
+                }
+            }
+            self::collectListing([
+                'type' => 'categories',
+                'items' => $categories,
+            ]);
+            return '';
+        }
+
         $listing = '';
         if (empty($this->catvalues)) {
             $listing .= '<h1 class="cell acym__listing__empty__search__modal text-center">'.acym_translation('ACYM_NO_RESULTS_FOUND').'</h1>';
@@ -518,6 +614,24 @@ class AcymPlugin extends AcymObject
 
     protected function getTagListing(): string
     {
+        if (PluginHelper::$jsonMode) {
+            $termIdName = 'wordpress' === ACYM_CMS ? 'term_taxonomy_id' : 'term_id';
+            $tags = [];
+            foreach ($this->tagvalues ?? [] as $oneTag) {
+                if (empty($oneTag->$termIdName)) continue;
+                $tags[] = [
+                    'id' => $oneTag->$termIdName,
+                    'label' => $oneTag->name,
+                ];
+            }
+            self::collectListing([
+                'type' => 'categories',
+                'items' => $tags,
+            ]);
+
+            return '';
+        }
+
         $listing = '';
         if (empty($this->tagvalues)) {
             $listing .= '<h1 class="cell acym__listing__empty__search__modal text-center">'.acym_translation('ACYM_NO_RESULTS_FOUND').'</h1>';
@@ -698,8 +812,23 @@ class AcymPlugin extends AcymObject
         $tags = $this->pluginHelper->extractTags($email, $this->name);
         if (empty($tags)) return;
 
+        // The block editor fits pict / maxwidth / maxheight to the column it renders in and keeps the user's values
+        // as orig_<name> (empty: the parameter was absent). The defaults of the next block are the user's values, not the column's.
+        $defaultTag = clone end($tags);
+        foreach (get_object_vars($defaultTag) as $name => $value) {
+            if (strpos($name, 'orig_') !== 0) continue;
+
+            $setting = substr($name, 5);
+            if ($value === '') {
+                unset($defaultTag->$setting);
+            } else {
+                $defaultTag->$setting = $value;
+            }
+            unset($defaultTag->$name);
+        }
+
         $newConfiguration = [
-            'dcontent_default_'.get_class($this) => json_encode(end($tags)),
+            'dcontent_default_'.get_class($this) => json_encode($defaultTag),
         ];
         $this->config->saveConfig($newConfiguration);
 

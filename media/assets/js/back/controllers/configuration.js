@@ -49,9 +49,38 @@ jQuery(function ($) {
         setColorPicker();
         initButtonImage();
         setDedicatedSendProcess();
+        setSocialIconsImport();
     }
 
     Configuration();
+
+    function setSocialIconsImport() {
+        $('.acym__config__social-icons input[type="file"]').on('change', function () {
+            const file = this.files[0];
+            if (undefined === file) return;
+
+            const $input = $(this);
+            const $image = $input.closest('.acym__config__social-icons__one').find('img');
+            const formData = new FormData();
+            formData.append('file', file);
+            $input.val('');
+
+            $.ajax({
+                url: ACYM_AJAX_URL + '&ctrl=mails&task=setNewIconShare&social=' + encodeURIComponent($input.data('social')),
+                data: formData,
+                type: 'post',
+                cache: false,
+                contentType: false,
+                processData: false,
+                dataType: 'json'
+            }).then(function (response) {
+                if (!response.error) {
+                    $image.attr('src', response.data.url + '.' + response.data.extension + '?d=' + Date.now());
+                }
+                acym_helperNotification.addNotification(response.message, response.error ? 'error' : 'success');
+            });
+        });
+    }
 
     function setDedicatedSendProcess() {
         $('[name="config[dedicated_send_process]"]').on('change', function (event) {

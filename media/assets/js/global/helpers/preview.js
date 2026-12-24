@@ -171,19 +171,23 @@ const acym_helperPreview = {
         }
 
         // Set content and user stylesheet for summary preview
-        if ($mailContent !== '') {
+        let $usedMailContent = false;
+        if ($mailContent !== '' && $mailContent !== undefined) {
             let $mailStylesheet = jQuery('.acym__hidden__mail__stylesheet').val();
             if ($mailStylesheet !== undefined && $mailStylesheet !== '') {
                 $iframeHead.append(jQuery('<style>').text($mailStylesheet));
             }
             $iframeBody.html('');
-            $iframeBody.append($mailContent);
+            $iframeBody.css('margin', '0').append($mailContent);
+            $usedMailContent = true;
         }
 
-        if ($previewContent !== '') {
-            $iframeBody.css('margin', '0').append($previewContent);
-        } else {
-            $iframeBody.css('margin', '0').append($savedContent.attr('value'));
+        if (!$usedMailContent) {
+            if ($previewContent !== '') {
+                $iframeBody.css('margin', '0').append($previewContent);
+            } else {
+                $iframeBody.css('margin', '0').append($savedContent.attr('value'));
+            }
         }
 
         // Add blank target to 'a' tags except anchors

@@ -94,8 +94,10 @@ const acym_editorWysidVersioning = {
     },
     checkForUnsavedVersion: function () {
         const autoSave = jQuery('#editor_autoSave').val();
+        // A Block Editor draft (JSON, left when "Convert to the new editor" is abandoned) is not WYSID HTML: never offer it
+        const isBlocksDraft = typeof autoSave === 'string' && autoSave.trim().charAt(0) === '{';
         // There is an unsaved version of this email, ask the user if we should use it instead
-        if (!acym_helper.empty(autoSave)) {
+        if (!acym_helper.empty(autoSave) && !isBlocksDraft) {
             acym_editorWysidNotifications.addEditorNotification({
                 'message': '<div class="cell auto acym__autosave__notification">' + ACYM_JS_TXT.ACYM_AUTOSAVE_USE + '</div>',
                 'level': 'info'

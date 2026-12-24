@@ -5,6 +5,7 @@ namespace AcyMailing\Controllers;
 use AcyMailing\Classes\UserClass;
 use AcyMailing\Helpers\PluginHelper;
 use AcyMailing\Core\AcymController;
+use AcyMailing\Core\AcymPlugin;
 
 class DynamicsController extends AcymController
 {
@@ -54,11 +55,49 @@ class DynamicsController extends AcymController
 
         $plugin = acym_getVar('cmd', 'plugin', '');
         $trigger = acym_getVar('cmd', 'trigger', '');
+        $format = acym_getVar('cmd', 'format', 'html');
+
         if (empty($plugin) || empty($trigger)) exit;
+
+        if ($format === 'json' && in_array($trigger, ['insertionOptions', 'displayListing'], true)) {
+            $this->triggerJson($plugin, $trigger);
+            return;
+        }
 
         $triggerParams = $this->getTriggerParams($plugin, $trigger);
         acym_trigger($trigger, $triggerParams, $plugin);
         exit;
+    }
+
+    /**
+     * JSON mode for the block editor: displayOptions() collects structured data instead of echoing HTML,
+     * so the plugins don't need to change — they call displayOptions() as usual.
+     */
+    private function triggerJson(string $plugin, string $trigger): void
+    {
+        $triggerParams = $this->getTriggerParams($plugin, $trigger);
+
+        PluginHelper::$jsonMode = true;
+        PluginHelper::$collectedOptions = [];
+        PluginHelper::$collectedTabTitles = [];
+        PluginHelper::$collectedMessages = [];
+        AcymPlugin::$collectedListings = [];
+
+        ob_start();
+        acym_trigger($trigger, $triggerParams, $plugin);
+        ob_end_clean();
+
+        PluginHelper::$jsonMode = false;
+
+        $tabCount = count(PluginHelper::$collectedOptions);
+
+        acym_sendAjaxResponse('', [
+            'options' => PluginHelper::$collectedOptions,
+            'listings' => array_pad(AcymPlugin::$collectedListings, $tabCount, null),
+            'tabTitles' => array_pad(PluginHelper::$collectedTabTitles, $tabCount, null),
+            'messages' => PluginHelper::$collectedMessages,
+            'pluginId' => $plugin,
+        ]);
     }
 
     private function getTriggerParams(string $plugin, string $trigger): array

@@ -1,5 +1,6 @@
 <?php
 
+use AcyMailing\Helpers\PluginHelper;
 use AcyMailing\Helpers\SecurityHelper;
 use AcyMailing\Helpers\TabHelper;
 
@@ -335,7 +336,7 @@ trait EasyDigitalDownloadsInsertion
         ];
 
         $this->displaySelectionZone($this->lastOrCartContentInsert('last'));
-        $this->pluginHelper->displayOptions($lastPurchasedOptions, $identifier, 'grouped', $this->defaultValues);
+        $this->pluginHelper->displayOptions($this->lastOrCartOptions('last', $lastPurchasedOptions), $identifier, 'grouped', $this->defaultValues);
 
         $tabHelper->endTab();
 
@@ -346,14 +347,53 @@ trait EasyDigitalDownloadsInsertion
             !empty($this->defaultValues->defaultPluginTab) && $identifier === $this->defaultValues->defaultPluginTab
         );
         $this->displaySelectionZone($this->lastOrCartContentInsert('cart'));
-        $this->pluginHelper->displayOptions($lastPurchasedOptions, $identifier, 'grouped', $this->defaultValues);
+        $this->pluginHelper->displayOptions($this->lastOrCartOptions('cart', $lastPurchasedOptions), $identifier, 'grouped', $this->defaultValues);
         $tabHelper->endTab();
 
         $tabHelper->display('plugin');
     }
 
+    private function lastOrCartOptions(string $type, array $options): array
+    {
+        if (empty(PluginHelper::$jsonMode)) {
+            return $options;
+        }
+
+        $options[] = [
+            'title' => 'ACYM_MIN_NB_ELEMENTS',
+            'tooltip' => 'ACYM_MIN_NUMBER_OF_PRODUCTS_DESC',
+            'type' => 'number',
+            'name' => 'min',
+            'default' => 1,
+        ];
+        $options[] = [
+            'title' => 'ACYM_MAX_NB_ELEMENTS',
+            'tooltip' => 'ACYM_MAX_NUMBER_OF_PRODUCTS_DESC',
+            'type' => 'number',
+            'name' => 'max',
+            'default' => 2,
+        ];
+
+        if ($type === 'last') {
+            $options[] = [
+                'title' => 'ACYM_START_DATE',
+                'tooltip' => 'ACYM_START_DATE_PURCHASED_PRODUCT_DESC',
+                'type' => 'date',
+                'name' => 'min_date',
+                'default' => '',
+                'relativeDate' => '-',
+            ];
+        }
+
+        return $options;
+    }
+
     private function lastOrCartContentInsert($type = 'last')
     {
+        if (!empty(PluginHelper::$jsonMode)) {
+            return $this->getCategoryListing();
+        }
+
         if ($type == 'last') {
             $identifier = 'last'.$this->name;
             $partId = 'last__purchased';

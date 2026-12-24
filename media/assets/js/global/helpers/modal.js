@@ -118,9 +118,6 @@ const acym_helperModal = {
             jQuery('.reveal .acym__templates__oneTpl').on('click', function () {
                 window.location.replace(jQuery(this).find('a').attr('href'));
             });
-            jQuery('.acym__templates__choose__ribbon').on('click', function () {
-                window.location.replace(jQuery(this).closest('.acym__templates__pic').find('a').attr('href'));
-            });
         }
     },
     chooseOneTemplate: function () {

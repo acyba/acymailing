@@ -87,7 +87,8 @@ use AcyMailing\Classes\MailClass;
                             ?>
 						</label>
 					</div>
-					<input id="acym__mail__edit__preheader" name="mail[preheader]" type="text" maxlength="255" value="<?php echo acym_escape($data['mail']->preheader ?? ''); ?>">
+					<input class="cell auto" id="acym__mail__edit__preheader" name="mail[preheader]" type="text" maxlength="255" value="<?php echo acym_escape($data['mail']->preheader ?? ''); ?>">
+                    <?php if ($data['editor']->hasDtextPicker()) acym_dtextFieldButton('#acym__mail__edit__preheader'); ?>
 				</div>
             <?php } ?>
             <?php if (!empty($data['mail']->type) && $data['mail']->type === MailClass::TYPE_TEMPLATE) { ?>

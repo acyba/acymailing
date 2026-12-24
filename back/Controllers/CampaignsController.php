@@ -210,11 +210,16 @@ class CampaignsController extends AcymController
 
     public function saveAjax(): void
     {
+        $this->mailSaveErrors = [];
         $result = $this->saveEditEmail(true);
         if (!empty($result)) {
             acym_sendAjaxResponse('', ['result' => $result]);
         } else {
-            acym_sendAjaxResponse(acym_translation('ACYM_ERROR_SAVING'), [], false);
+            $message = acym_translation('ACYM_ERROR_SAVING');
+            if (!empty($this->mailSaveErrors)) {
+                $message .= ' — '.implode(' / ', $this->mailSaveErrors);
+            }
+            acym_sendAjaxResponse($message, [], false);
         }
     }
 

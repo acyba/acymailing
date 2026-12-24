@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS `#__acym_mail` (
 	`stylesheet` TEXT NULL,
 	`attachments` TEXT NULL,
 	`creator_id` INT NOT NULL,
-	`mail_settings` TEXT NULL,
+	`mail_settings` MEDIUMTEXT NULL,
 	`headers` TEXT NULL,
 	`autosave` LONGTEXT NULL,
 	`preheader` TEXT NULL,

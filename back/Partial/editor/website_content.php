@@ -9,6 +9,13 @@
 			<label class="small-3 margin-bottom-0" for="acym__popup__online__tagtext"><?php echo acym_escapeHtml(acym_translation('ACYM_TEXT')); ?>: </label>
 			<input class="small-9" type="text" name="tagtext" id="acym__popup__online__tagtext" readonly onchange="setOnlineTag();">
 		</div>
+		<div class="medium-1"></div>
+		<div style="display: none;" id="acym__popup__online__theme__zone" class="grid-x cell medium-6 small-12 acym__listing__title acym__listing__title__dynamics acym_vcenter">
+			<label class="margin-bottom-0" for="acym__popup__online__theme">
+				<input type="checkbox" name="acym__popup__online__theme" id="acym__popup__online__theme" value="1" onchange="setOnlineTag();">
+                <?php echo acym_escapeHtml(acym_translation('ACYM_KEEP_SITE_TEMPLATE')); ?>
+			</label>
+		</div>
 	</div>
 	<div class="cell grid-x">
         <?php foreach ($links as $tagname => $tag) {

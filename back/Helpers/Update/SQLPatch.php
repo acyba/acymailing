@@ -99,6 +99,7 @@ trait SQLPatch
         $this->updateFor1110();
         $this->updateFor1111($config);
         $this->updateFor1120($config);
+        $this->updateFor1131();
     }
 
     public function checkDB(): void

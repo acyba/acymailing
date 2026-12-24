@@ -1,0 +1,16 @@
+import {z} from 'zod';
+
+export type BaseZodDictionary = { [name: string]: z.AnyZodObject };
+export type DocumentBlocksDictionary<T extends BaseZodDictionary> = {
+    [K in keyof T]: {
+        schema: T[K];
+        Component: (props: z.infer<T[K]>) => JSX.Element;
+    };
+};
+
+export type BlockConfiguration<T extends BaseZodDictionary> = {
+    [TType in keyof T]: {
+        type: TType;
+        data: z.infer<T[TType]>;
+    };
+}[keyof T];

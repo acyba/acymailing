@@ -1,6 +1,9 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View file, its variables are local to the include scope, not true globals.
 // context verification
+
+use AcyMailing\Helpers\EditorHelper;
+
 ?>
 	<div class="grid-x grid-margin-x margin-top-3">
         <?php
@@ -11,17 +14,13 @@
 				<h1 class="acym__listing__empty__title cell"><?php echo acym_escapeHtml(acym_translation('ACYM_YOU_DONT_HAVE_ANY_TEMPLATE')); ?></h1>
 				<div class="cell medium-4"></div>
 				<div class="cell medium-4">
-					<a href="<?php echo acym_escapeUrl(
-                        acym_completeLink(
-                            acym_getVar('cmd', 'ctrl').'&task=edit&step=editEmail&from=-1&type_editor=acyEditor&campaignId='.acym_escape(
-                                $data['campaignID']
-                            ).'&campaign_type='.$campaignType.$abTestParam.'&'.acym_getFormToken()
-                        )
-                    ); ?>"
-					   class="button expanded"
-					   id="acym__templates__choose__create__empty">
-                        <?php echo acym_escapeHtml(acym_translation('ACYM_START_FROM_EMPTY_TEMPLATE')); ?>
-					</a>
+                    <?php
+                    $emptyTemplateLink = acym_completeLink(
+                        acym_getVar('cmd', 'ctrl').'&task=edit&step=editEmail&from=-1&campaignId='.intval($data['campaignID']).'&campaign_type='.$campaignType.$abTestParam.'&'.acym_getFormToken()
+                    );
+                    $emptyTemplateButtonClass = 'button expanded';
+                    include acym_getPartial('editor', 'empty_template_choice');
+                    ?>
 				</div>
 			</div>
         <?php } else { ?>
@@ -52,15 +51,12 @@
 				<div class="xxlarge-3 xlarge-2 large-1 hide-for-medium-only hide-for-small-only cell"></div>
 				<div class="grid-x medium-shrink text-center cell acym__templates__choose__type-templates">
                     <?php
-                    $link = acym_completeLink(
-                        acym_getVar('cmd', 'ctrl').'&task=edit&step=editEmail&from=-1&type_editor=acyEditor&campaignId='.intval($data['campaignID']).'&campaign_type='.$campaignType.$abTestParam.'&'.acym_getFormToken()
+                    $emptyTemplateLink = acym_completeLink(
+                        acym_getVar('cmd', 'ctrl').'&task=edit&step=editEmail&from=-1&campaignId='.intval($data['campaignID']).'&campaign_type='.$campaignType.$abTestParam.'&'.acym_getFormToken()
                     );
+                    $emptyTemplateButtonClass = 'button';
+                    include acym_getPartial('editor', 'empty_template_choice');
                     ?>
-					<a href="<?php echo acym_escapeUrl($link); ?>"
-					   class="button"
-					   id="acym__templates__choose__create__empty">
-                        <?php echo acym_escapeHtml(acym_translation('ACYM_START_FROM_EMPTY_TEMPLATE')); ?>
-					</a>
 				</div>
 			</div>
             <?php if (empty($data['allMails'])) { ?>
@@ -84,11 +80,8 @@
 							<div class="cell acym__templates__pic text-center">
 								<img src="<?php echo acym_escapeUrl(acym_getMailThumbnail($oneTemplate->thumbnail)); ?>" alt="<?php echo acym_escape($oneTemplate->name); ?>" />
                                 <?php
-                                if ($oneTemplate->drag_editor) {
-                                    echo '<div class="acym__templates__choose__ribbon acyeditor">'.acym_escapeHtml(acym_translation('ACYM_DD_EDITOR')).'</div>';
-                                } else {
-                                    echo '<div class="acym__templates__choose__ribbon htmleditor">'.acym_escapeHtml(acym_translation('ACYM_HTML_EDITOR')).'</div>';
-                                }
+                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in getEditorBadge()
+                                echo EditorHelper::getEditorBadge($oneTemplate);
                                 ?>
 							</div>
 							<div class="cell grid-x acym__templates__footer text-center">

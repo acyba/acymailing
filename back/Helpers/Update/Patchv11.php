@@ -119,4 +119,14 @@ trait Patchv11
             $config->saveConfig(['social_icons' => json_encode($socialIcons)]);
         }
     }
+
+    private function updateFor1131(): void
+    {
+        if ($this->isPreviousVersionAtLeast('11.3.1')) {
+            return;
+        }
+
+        // mail_settings carries the Block Editor's blocksJson document, TEXT (64KB) is too small for large emails
+        $this->updateQuery('ALTER TABLE #__acym_mail MODIFY `mail_settings` MEDIUMTEXT NULL');
+    }
 }

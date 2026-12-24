@@ -100,6 +100,24 @@
         font-size: .8rem;
     }
 
+    // Secondary action that must not weigh as much as a save button
+    &.acym__button--compact {
+        min-height: 32px;
+        min-width: auto;
+        padding: 0 10px;
+        font-size: 12px;
+
+        i {
+            font-size: 15px;
+            margin-right: 5px;
+
+            &:dir(rtl) {
+                margin-left: 5px;
+                margin-right: 0;
+            }
+        }
+    }
+
     &.acym__button__cancel {
         color: $alert-color;
         background-color: $white;

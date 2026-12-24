@@ -476,7 +476,7 @@ class MailClass extends AcymClass
         }
 
         foreach ($mail as $oneAttribute => $value) {
-            if (empty($value) || in_array($oneAttribute, ['thumbnail', 'settings'])) {
+            if (empty($value) || in_array($oneAttribute, ['thumbnail', 'settings', 'mail_settings'])) {
                 continue;
             }
 
@@ -939,6 +939,15 @@ class MailClass extends AcymClass
             $newTemplate->settings = htmlspecialchars_decode($results[1]);
         }
 
+        // Block Editor document written by ExportHelper::exportTemplate(), base64 encoded
+        $blocksJson = '';
+        if (preg_match('#< *meta *name="blocksJson" *content="([^"]*)"#Uis', $fileContent, $results) && !empty($results[1])) {
+            $decoded = base64_decode($results[1], true);
+            if ($decoded !== false && json_decode($decoded) !== null) {
+                $blocksJson = $decoded;
+            }
+        }
+
         $newFolder = preg_replace('#[^a-z0-9]#i', '_', strtolower($newTemplate->name));
         $newTemplateFolder = $newFolder;
         $i = 1;
@@ -946,7 +955,13 @@ class MailClass extends AcymClass
             $newTemplateFolder = $newFolder.'_'.$i;
             $i++;
         }
-        $newTemplate->mail_settings = ['media_folder' => $newTemplateFolder];
+        // Encoded here: save() leaves mail_settings as is, and every reader json_decodes it (delete() for the media folder)
+        $mailSettings = ['media_folder' => $newTemplateFolder];
+        if ($blocksJson !== '') {
+            // Same rewrite as the body's src="images/..." below, the document points to the copied images
+            $mailSettings['blocksJson'] = str_replace('"images/', '"'.ACYM_TEMPLATE_URL.$newTemplateFolder.'/images/', $blocksJson);
+        }
+        $newTemplate->mail_settings = json_encode($mailSettings);
 
         $moveResult = acym_copyFolder(dirname($filepath), ACYM_TEMPLATE.$newTemplateFolder);
         if ($moveResult !== true) {
@@ -1543,6 +1558,12 @@ class MailClass extends AcymClass
         $newMail->reply_to_email = $mail->reply_to_email;
         $newMail->bcc = $mail->bcc;
         $newMail->settings = $mail->settings;
+        $mailSettings = json_decode((string)($mail->mail_settings ?? ''), true);
+        if (!is_array($mailSettings)) {
+            $mailSettings = [];
+        }
+        unset($mailSettings['media_folder']);
+        $newMail->mail_settings = empty($mailSettings) ? null : json_encode($mailSettings);
         $newMail->stylesheet = $mail->stylesheet;
         $newMail->attachments = $mail->attachments;
         $newMail->headers = $mail->headers;

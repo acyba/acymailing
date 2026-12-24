@@ -150,9 +150,64 @@ function acym_filterEmailVersions(array $versions): array
         if (is_array($version) && isset($version['content'])) {
             $versions[$code]['content'] = acym_filterEmailHtml((string)$version['content']);
         }
+        if (is_array($version) && isset($version['content_json'])) {
+            $versions[$code]['content_json'] = acym_filterBlocksJson((string)$version['content_json']);
+        }
     }
 
     return $versions;
+}
+
+/**
+ * The Block Editor document holds the same HTML as the body (texts, Html blocks, links) and the editor renders it
+ * as is, so it gets the body's filter: without it the filtered body would sit next to an unfiltered document.
+ */
+function acym_filterBlocksJson(string $json): string
+{
+    if ($json === '' || acym_hasAdminPermissions()) {
+        return $json;
+    }
+
+    // Objects, not arrays: an empty `{}` decoded as an array would come back as `[]` and fail the editor's schema
+    $document = json_decode($json);
+    if ($document === null) {
+        return '';
+    }
+
+    return (string)json_encode(acym_filterBlocksValue($document), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+}
+
+/**
+ * @param mixed $value
+ *
+ * @return mixed
+ */
+function acym_filterBlocksValue($value, string $key = '')
+{
+    if (is_string($value)) {
+        if (strpos($value, '<') !== false) {
+            $value = acym_filterEmailHtml($value);
+        }
+
+        // Plain URL fields (url, linkHref, videoUrl…) become an href or src without going through a tag
+        if (preg_match('/(url|href|link)$/i', $key) === 1 && acym_hasDangerousUrlScheme($value)) {
+            return '#';
+        }
+
+        return $value;
+    }
+
+    if (is_array($value)) {
+        foreach ($value as $childKey => $child) {
+            $value[$childKey] = acym_filterBlocksValue($child, (string)$childKey);
+        }
+    } elseif (is_object($value)) {
+        foreach (get_object_vars($value) as $childKey => $child) {
+            $value->$childKey = acym_filterBlocksValue($child, (string)$childKey);
+        }
+    }
+
+    return $value;
 }
 
 function acym_filterEmailHtmlTag(array $tag): string
@@ -286,7 +341,7 @@ function acym_escapeUrl(?string $url): string
         $url = str_replace($end_dirty, $end_clean, $url);
     }
 
-    return $url;
+    return acym_escapeShortcodes($url);
 }
 
 function acym_arrayToInteger(array &$array): void
@@ -540,9 +595,9 @@ function acym_isAllowed(string $controller, string $task = ''): bool
         return true;
     }
 
-    // The zones are used in the editor
+    // The zones and the editor's interface texts are used in the editor
     if (
-        $controller === 'zones'
+        in_array($controller, ['zones', 'editor'], true)
         && (
             acym_isAllowed('campaigns')
             || acym_isAllowed('mails')

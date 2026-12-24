@@ -42,11 +42,11 @@ class ExportHelper extends AcymObject
         $images = [];
         preg_match_all('#<img[^>]* src="([^"]+)"#Uis', $template->body, $images);
 
+        $replace = [];
         if (!empty($images[1])) {
             $imagesFolder = $exportFolder.DS.'images';
             acym_createFolder($imagesFolder);
 
-            $replace = [];
             foreach ($images[1] as $oneImage) {
                 if (isset($replace[$oneImage])) continue;
 
@@ -91,6 +91,15 @@ class ExportHelper extends AcymObject
         foreach ($dataToCopy as $oneData) {
             if (empty($template->$oneData)) continue;
             $structure .= "\n".'<meta name="'.$oneData.'" content="'.acym_escape($template->$oneData).'" />';
+        }
+
+        // The Block Editor document, without it the imported template is frozen HTML. Same image paths as the body,
+        // base64 so that the HTML its text blocks contain survives the attribute (MailClass::installTemplate)
+        // ponytail: only the images of <img> tags are exported, a background image keeps its original URL
+        $blocksJson = EditorHelper::getBlocksJson($template);
+        if ($blocksJson !== '') {
+            $blocksJson = str_replace(array_keys($replace), $replace, $blocksJson);
+            $structure .= "\n".'<meta name="blocksJson" content="'.base64_encode($blocksJson).'" />';
         }
 
         $structure .= "\n".'<title>'.$template->name.'</title>

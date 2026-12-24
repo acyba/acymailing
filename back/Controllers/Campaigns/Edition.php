@@ -22,6 +22,10 @@ use stdClass;
 
 trait Edition
 {
+    // See MailsController's twin: on the AJAX path (always, for the Block Editor) enqueued
+    // messages are never rendered, so the real save error has to be handed back explicitly.
+    public array $mailSaveErrors = [];
+
     public function newEmail(): void
     {
         acym_setVar('layout', 'new_email');
@@ -36,7 +40,7 @@ trait Edition
         if (acym_isAdmin()) {
             $returnUrl = urlencode(base64_encode(acym_completeLink('campaigns')));
             $favoriteTemplate = $mailClass->getFavoriteTemplateId();
-            $welcomeUnsub = '&list_id={dataid}&type_editor=acyEditor&return='.$returnUrl;
+            $welcomeUnsub = '&list_id={dataid}&return='.$returnUrl;
 
             if (empty($favoriteTemplate)) {
                 $data = array_merge(
@@ -85,7 +89,7 @@ trait Edition
             $itemId = empty($Itemid) ? '' : '&Itemid='.$Itemid;
             $returnUrl = urlencode(base64_encode(acym_frontendLink('frontcampaigns'.$itemId)));
 
-            $welcomeUnsub = '&list_id={dataid}&type_editor=acyEditor&return='.$returnUrl.$itemId;
+            $welcomeUnsub = '&list_id={dataid}&return='.$returnUrl.$itemId;
             $data = array_merge(
                 $data,
                 [
@@ -247,7 +251,10 @@ trait Edition
             $data['mailInformation']->reply_to_email = '';
             $data['mailInformation']->reply_to_name = '';
             $data['mailInformation']->mail_settings = null;
-            $data['typeEditor'] = 'acyEditor';
+            // Chosen with the empty template, otherwise the configured editor
+            if (!in_array($data['typeEditor'], ['acyEditor', 'BlocksEditor'], true)) {
+                $data['typeEditor'] = EditorHelper::getDefaultEditor();
+            }
         } elseif (!empty($mailId)) {
             $mail = $mailClass->getOneById($mailId);
             if (!acym_isAdmin() && ACYM_CMS === 'joomla' && acym_isPluginActive('sef')) {
@@ -301,12 +308,17 @@ trait Edition
             $data['editor']->stylesheet = $data['mailInformation']->stylesheet;
         }
 
+        // The blocks document is the source of truth: checked first, a converted WYSID mail keeps WYSID markup in its body
+        if (empty($data['typeEditor']) && EditorHelper::isBlockEditorMail($data['mailInformation'])) {
+            $data['typeEditor'] = 'BlocksEditor';
+        }
+
         if (empty($data['typeEditor']) && strpos($data['editor']->content, 'acym__wysid__template') !== false) {
             $data['typeEditor'] = 'acyEditor';
         }
 
         $data['editor']->editor = $data['typeEditor'];
-        if ($data['editor']->editor != 'acyEditor' || empty($data['editor']->editor)) {
+        if ($data['editor']->editor !== 'acyEditor' || empty($data['editor']->editor)) {
             if (!isset($data['mailInformation']->stylesheet)) {
                 $data['mailInformation']->stylesheet = '';
             }
@@ -317,7 +329,10 @@ trait Edition
 
         $data['editor']->mailId = empty($data['mailId']) ? 0 : $data['mailId'];
 
-        if ($data['editor']->isDragAndDrop()) {
+        if ($data['editor']->isBlocksMode()) {
+            $this->loadScripts['edit_email'][] = 'editor-blocks';
+            $this->loadScripts['edit_email'][] = 'dtextPicker';
+        } elseif ($data['editor']->isDragAndDrop()) {
             $this->loadScripts['edit_email'][] = 'editor-wysid';
             $this->loadScripts['edit_email']['vue-applications'] = ['custom_view'];
         } else {
@@ -673,6 +688,19 @@ trait Edition
             $mailSettings = new stdClass();
         }
         $mailSettings->mainColors = $mainColors;
+
+        // mail.settings is shared storage (the Block Editor writes its global styles there), so it must survive.
+        // mail.stylesheet is WYSID-only CSS the Block Editor bakes into the body: keeping it would apply the rules twice.
+        $blocksJson = acym_filterBlocksJson(acym_getVar('string', 'editor_content_json', '', 'REQUEST', ACYM_ALLOWRAW));
+        // With another version open, editor_content_json is that version's document: the main mail keeps its stored copy, like its body below
+        if (!empty($versions['main']['content_json'])) {
+            $blocksJson = $versions['main']['content_json'];
+        }
+        if (!empty($blocksJson)) {
+            $mailSettings->blocksJson = $blocksJson;
+            $mail->stylesheet = '';
+        }
+
         $mail->mail_settings = json_encode($mailSettings);
 
         $mail->tags = acym_getVar('array', 'template_tags', []);
@@ -702,6 +730,7 @@ trait Edition
         } else {
             acym_enqueueMessage(acym_translation('ACYM_ERROR_SAVING'), 'error');
             if (!empty($mailClass->errors)) {
+                $this->mailSaveErrors = $mailClass->errors;
                 acym_enqueueMessage($mailClass->errors, 'error');
             }
 
@@ -714,6 +743,7 @@ trait Edition
 
         if (!empty($versions) && in_array($versionType, ['multilingual', 'abtest'])) {
             $abTestSendingParams = empty($campaign->sending_params['abtest']) ? [] : $campaign->sending_params['abtest'];
+            $mainMailSettings = $mail->mail_settings;
             foreach ($versions as $code => $version) {
                 if (empty($version['subject'])) {
                     if ($versionType === 'multilingual') {
@@ -741,6 +771,10 @@ trait Edition
                 $mail->parent_id = $mailID;
                 $mail->settings = $version['settings'];
                 $mail->stylesheet = $version['stylesheet'];
+                if (!empty($blocksJson)) {
+                    $mail->mail_settings = EditorHelper::getVersionMailSettings($mainMailSettings, $version['content_json'] ?? '');
+                    $mail->stylesheet = '';
+                }
 
                 if ($versionType === 'multilingual') {
                     $mail->links_language = $code;

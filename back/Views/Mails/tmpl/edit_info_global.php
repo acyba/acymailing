@@ -13,14 +13,17 @@ use AcyMailing\Classes\MailClass;
 	<div class="cell xlarge-3 medium-6">
 		<label>
             <?php echo acym_escapeHtml(acym_translation('ACYM_EMAIL_SUBJECT')); ?>
-			<input name="mail[subject]" type="text" value="<?php echo acym_escape($data['mail']->subject ?? ''); ?>" <?php echo in_array(
-                $data['mail']->type,
-                [
-                    MailClass::TYPE_WELCOME,
-                    MailClass::TYPE_UNSUBSCRIBE,
-                    MailClass::TYPE_AUTOMATION,
-                ]
-            ) ? 'required' : ''; ?>>
+			<div class="grid-x margin-bottom-0">
+				<input class="cell auto" name="mail[subject]" type="text" value="<?php echo acym_escape($data['mail']->subject ?? ''); ?>" <?php echo in_array(
+                    $data['mail']->type,
+                    [
+                        MailClass::TYPE_WELCOME,
+                        MailClass::TYPE_UNSUBSCRIBE,
+                        MailClass::TYPE_AUTOMATION,
+                    ]
+                ) ? 'required' : ''; ?>>
+                <?php if ($data['editor']->hasDtextPicker()) acym_dtextFieldButton('input[name="mail[subject]"]'); ?>
+			</div>
 		</label>
 	</div>
 <?php } ?>

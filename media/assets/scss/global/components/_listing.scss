@@ -339,6 +339,84 @@
     }
 }
 
+// Editor of a template, on its thumbnail: an icon and a word, the color only helps.
+// At the bottom: the selection checkbox and the favorite star take the top corners.
+.acym__editor-badge {
+    position: absolute;
+    bottom: .5rem;
+    left: .5rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .5rem;
+    border-radius: $primary-radius;
+    color: $white;
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+
+    i {
+        font-size: .85rem;
+    }
+
+    &--blocks {
+        background-color: $purple-secondary;
+    }
+
+    &--dd {
+        background-color: $blue-secondary;
+    }
+
+    &--html {
+        background-color: $dark-grey-primary;
+    }
+}
+
+// Editor choice when starting from an empty template (back and front)
+.acym__templates__editor-choice__title {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.acym__templates__editor-choice__option {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+    padding: 1rem;
+
+    // Two classes to outweigh WordPress's `.wp-core-ui .button { white-space: nowrap }`: in the narrow
+    // modal of the empty template, the description was clipped on both sides
+    &.button {
+        white-space: normal;
+        height: auto;
+    }
+}
+
+.acym__templates__editor-choice__name {
+    font-weight: 600;
+}
+
+.acym__templates__editor-choice__desc {
+    font-size: .8rem;
+    font-weight: normal;
+}
+
+.acym__editor-badge__beta {
+    display: inline-block;
+    padding: 0 .35em;
+    border-radius: 3px;
+    background-color: $orange;
+    color: $color-palette-black;
+    font-size: .7em;
+    font-weight: 700;
+    line-height: 1.5;
+    text-transform: uppercase;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
 .acym__templates__pic {
     position: relative;
     height: 208px;

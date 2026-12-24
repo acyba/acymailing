@@ -1,5 +1,16 @@
 <?php
 // context verification
+
+use AcyMailing\Helpers\EditorHelper;
+
+if (!empty($data['editorChoiceLink'])) {
+    echo '<div class="acym__content grid-x align-center"><div class="cell xxlarge-6 large-8 medium-10 grid-x margin-vertical-3">';
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in getEditorChoice()
+    echo EditorHelper::getEditorChoice($data['editorChoiceLink']);
+    echo '</div></div>';
+
+    return;
+}
 ?>
 	<div id="acym__editor__content" class="grid-x acym__content acym__editor__area">
 		<div class="cell grid-x align-right grid-margin-x margin-bottom-0 margin-y">

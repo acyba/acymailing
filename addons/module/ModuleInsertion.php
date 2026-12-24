@@ -1,5 +1,7 @@
 <?php
 
+use AcyMailing\Helpers\PluginHelper;
+
 trait ModuleInsertion
 {
     public function insertionOptions(?object $defaultValues = null): void
@@ -25,7 +27,9 @@ trait ModuleInsertion
             ],
         ];
 
-        echo '<div><i class="acymicon-exclamation-triangle"></i>'.acym_translation('ACYM_MODULE_INSERTION_WARNING').'</div>';
+        // collectMessage() only exists from AcyMailing 11.3.1, the add-on can run on older versions
+        if (!empty(PluginHelper::$jsonMode)) PluginHelper::collectMessage(acym_translation('ACYM_MODULE_INSERTION_WARNING'));
+        echo '<div><i class="acymicon-exclamation-triangle"></i>'.acym_escapeHtml(acym_translation('ACYM_MODULE_INSERTION_WARNING')).'</div>';
         $zoneContent = $this->getFilteringZone(false).$this->prepareListing();
         $this->displaySelectionZone($zoneContent);
         $this->pluginHelper->displayOptions($displayOptions, $this->name, 'individual', $defaultValues);

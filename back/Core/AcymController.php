@@ -133,7 +133,9 @@ abstract class AcymController extends AcymObject
 
     public function loadScripts(string $task): void
     {
-        if (empty($this->loadScripts)) return;
+        if (empty($this->loadScripts)) {
+            return;
+        }
 
         $scripts = [];
         if (!empty($this->loadScripts['all'])) {
@@ -144,7 +146,37 @@ abstract class AcymController extends AcymObject
             $scripts = array_merge($scripts, $this->loadScripts[$task]);
         }
 
-        if (empty($scripts)) return;
+        if (empty($scripts)) {
+            return;
+        }
+
+        if (in_array('editor-blocks', $scripts)) {
+            // Vite dev server, stripped from every package by tools/gulp/gulp-package.js. The flag keeps the two
+            // loading paths exclusive: the bundle and the dev server would both boot the app and attachShadow() would throw.
+            //__START__development_
+            $editorDevServer = true;
+            echo '<script type="module">import { injectIntoGlobalHook } from "http://localhost:5173/@react-refresh";';
+            echo 'injectIntoGlobalHook(window);';
+            echo 'window.$RefreshReg$ = () => {};';
+            echo 'window.$RefreshSig$ = () => (type) => type;</script>';
+            echo '<script type="module" src="http://localhost:5173/@vite/client"></script>';
+            echo '<script type="module" src="http://localhost:5173/src/main.tsx"></script>';
+            //__END__development_
+
+            if (empty($editorDevServer)) {
+                $editorBundlePath = ACYM_MEDIA.'js'.DS.'libraries'.DS.'editor.min.js';
+                if (file_exists($editorBundlePath)) {
+                    acym_addScript(false, ACYM_JS.'libraries/editor.min.js?v='.filemtime($editorBundlePath));
+                }
+            }
+
+            // html2canvas, for the template thumbnails captured on save (services/thumbnailService.ts)
+            $scripts[] = 'thumbnail';
+
+            // js-beautify, for the HTML tab (TemplatePanel/highlighters.tsx). Already shipped and
+            // already used by the WYSID code editor; bundling a formatter instead cost 718 kB.
+            acym_addScript(false, ACYM_JS.'libraries/beautify-html.min.js?v='.filemtime(ACYM_MEDIA.'js'.DS.'libraries'.DS.'beautify-html.min.js'));
+        }
 
         if (in_array('editor-wysid', $scripts)) {
             acym_addStyle(false, ACYM_CSS.'editorWYSID.min.css?v='.filemtime(ACYM_MEDIA.'css'.DS.'editorWYSID.min.css'));
@@ -154,7 +186,7 @@ abstract class AcymController extends AcymObject
                 true,
                 'const ACYM_UNSPLASH_KEY = '.json_encode((string)$this->config->get('unsplash_key', ''), JSON_HEX_TAG | JSON_HEX_AMP).';
                 const ACYM_GIPHY_KEY = '.json_encode((string)$this->config->get('giphy_key', ''), JSON_HEX_TAG | JSON_HEX_AMP).';
-                const ACYM_SAVE_THUMBNAIL = '.(acym_isAdmin() ? (int)$this->config->get('save_thumbnail', 0) : 0).';'
+                const ACYM_SAVE_THUMBNAIL = '.(acym_isAdmin() ? (int)$this->config->get('save_thumbnail', 1) : 0).';'
             );
 
             // Automatically add editor dependencies

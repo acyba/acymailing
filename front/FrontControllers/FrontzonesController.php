@@ -16,9 +16,12 @@ class FrontzonesController extends ZonesController
         $this->allowedTasks = [
             'index.php?option=com_acym&view=frontlists&layout=listing' => [
                 'getForInsertion',
+                // The block editor lists the saved zones itself, WYSID gets them in the page
+                'getAll',
             ],
             'index.php?option=com_acym&view=frontcampaigns&layout=campaigns' => [
                 'getForInsertion',
+                'getAll',
             ],
         ];
     }

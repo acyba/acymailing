@@ -62,7 +62,9 @@ class StepClass extends AcymClass
         $steps = acym_loadObjectList($query);
 
         foreach ($steps as $i => $oneStep) {
-            if (!empty($oneStep->triggers)) $steps[$i]->triggers = json_decode($oneStep->triggers, true);
+            if (!empty($oneStep->triggers)) {
+                $steps[$i]->triggers = json_decode($oneStep->triggers, true);
+            }
         }
 
         return $steps;

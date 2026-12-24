@@ -4,6 +4,7 @@ namespace AcyMailing\Controllers\Mails;
 
 use AcyMailing\Classes\MailClass;
 use AcyMailing\Classes\TagClass;
+use AcyMailing\Helpers\EditorHelper;
 use AcyMailing\Helpers\ExportHelper;
 use AcyMailing\Helpers\PaginationHelper;
 use AcyMailing\Helpers\ToolbarHelper;
@@ -106,14 +107,7 @@ trait Listing
         $toolbarHelper->addModalButton(
             [
                 'button' => '<i class="acymicon-add"></i>'.acym_escapeHtml(acym_translation('ACYM_CREATE')),
-                'modalContent' => '<div class="cell grid-x grid-margin-x">
-                <button type="button" data-task="edit" data-editor="html" class="acym__create__template button cell large-auto small-6 margin-top-1 button-secondary">'.acym_escapeHtml(
-                        acym_translation('ACYM_HTML_EDITOR')
-                    ).'</button>
-                <button type="button" data-task="edit" data-editor="acyEditor" class="acym__create__template button cell medium-auto margin-top-1">'.acym_escapeHtml(
-                        acym_translation('ACYM_DD_EDITOR')
-                    ).'</button>
-            </div>',
+                'modalContent' => EditorHelper::getCreateTemplateButtons(),
                 'attributesButton' => [
                     'class' => 'acym_vcenter button cell medium-6 large-shrink',
                 ],

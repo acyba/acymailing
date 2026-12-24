@@ -15,29 +15,6 @@
     .acym__templates__pic {
         position: relative;
         overflow: hidden;
-
-        .acym__templates__choose__ribbon {
-            position: absolute;
-            bottom: 0;
-            width: 100%;
-            color: $white;
-            transform: translateY(20px);
-            font-weight: 600;
-            padding: .3rem;
-            transition: transform .3s ease-in-out;
-
-            &.acyeditor {
-                background-color: $color-palette-cyan;
-            }
-
-            &.htmleditor {
-                background-color: $font-primary;
-            }
-        }
-
-        &:hover .acym__templates__choose__ribbon {
-            transform: translateY(0);
-        }
     }
 
     .acym__templates__footer__title {

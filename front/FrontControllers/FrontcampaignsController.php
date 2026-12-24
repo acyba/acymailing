@@ -24,7 +24,6 @@ class FrontcampaignsController extends CampaignsController
         $this->loadScripts = [
             'edit_email' => [
                 'vue-applications' => ['entity_select'],
-                'editor-wysid',
             ],
             'recipients' => [
                 'vue-applications' => ['entity_select'],

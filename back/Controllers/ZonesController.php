@@ -81,6 +81,31 @@ class ZonesController extends AcymController
         acym_sendAjaxResponse('', ['content' => $zoneData['zone']->content]);
     }
 
+    public function getAll(): void
+    {
+        acym_checkToken();
+
+        $zoneClass = new ZoneClass();
+        $zones = $zoneClass->getAll();
+
+        $list = [];
+        foreach ($zones as $zone) {
+            $content = $zone->content ?? '';
+            // Only expose block-editor zones (JSON envelope starting with '{').
+            // Legacy WYSID zones are HTML and stay invisible to the React editor.
+            if (empty($content) || substr(ltrim($content), 0, 1) !== '{') {
+                continue;
+            }
+            $list[] = [
+                'id' => (int)$zone->id,
+                'name' => $zone->name,
+                'image' => !empty($zone->image) ? acym_rootURI().$zone->image : null,
+            ];
+        }
+
+        acym_sendAjaxResponse('', ['zones' => $list]);
+    }
+
     public function delete(): void
     {
         $zoneData = $this->getZoneData();

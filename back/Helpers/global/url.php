@@ -139,7 +139,9 @@ function acym_cleanUrl(string $url, array $parametersToRemove): string
         unset($queryParams[$parameter]);
     }
 
-    return $parts['scheme'].'://'.$parts['host'].$parts['path'].'?'.http_build_query($queryParams);
+    $port = empty($parts['port']) ? '' : ':'.$parts['port'];
+
+    return $parts['scheme'].'://'.$parts['host'].$port.($parts['path'] ?? '').'?'.http_build_query($queryParams);
 }
 
 function acym_isLocalWebsite(): bool

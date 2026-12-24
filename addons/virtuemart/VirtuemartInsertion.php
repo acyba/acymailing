@@ -1,5 +1,6 @@
 <?php
 
+use AcyMailing\Helpers\PluginHelper;
 use AcyMailing\Helpers\TabHelper;
 
 trait VirtuemartInsertion
@@ -61,7 +62,15 @@ trait VirtuemartInsertion
     public function insertionOptions(?object $defaultValues = null): void
     {
         if (!in_array(acym_getPrefix().'virtuemart_products_'.$this->lang, acym_getTableList())) {
-            acym_display('The language '.$this->lang.' isn\'t in the VirtueMart\'s Language settings, make sure it is the case first.', 'error', false);
+            $message = 'The language '.$this->lang.' isn\'t in the VirtueMart\'s Language settings, make sure it is the case first.';
+            // jsonMode and collectMessage() only exist from AcyMailing 11.3.1, the add-on can run on older versions
+            if (!empty(PluginHelper::$jsonMode)) {
+                PluginHelper::collectMessage($message, 'error');
+
+                return;
+            }
+
+            acym_display($message, 'error', false);
             exit;
         }
 

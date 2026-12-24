@@ -1,8 +1,8 @@
 const acym_heleperWordPressGlobal = {
-    openMediaManager: function (callbackSuccess, callbackCancel = null) {
+    openMediaManager: function (callbackSuccess, callbackCancel = null, labels = null) {
         const file_frame = wp.media.frames.file_frame = wp.media({
-            title: ACYM_JS_TXT.ACYM_SELECT_IMAGE_TO_UPLOAD,
-            button: {text: ACYM_JS_TXT.ACYM_USE_THIS_IMAGE},
+            title: labels ? labels.title : ACYM_JS_TXT.ACYM_SELECT_IMAGE_TO_UPLOAD,
+            button: {text: labels ? labels.button : ACYM_JS_TXT.ACYM_USE_THIS_IMAGE},
             multiple: false
         });
 

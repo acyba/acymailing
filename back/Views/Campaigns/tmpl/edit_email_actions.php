@@ -1,6 +1,9 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View file, its variables are local to the include scope, not true globals.
 // context verification
+
+use AcyMailing\Helpers\EditorHelper;
+
 ?>
 <div class="cell grid-x text-center acym__campaign__email__save-button">
 	<div class="cell medium-shrink medium-margin-bottom-0 margin-bottom-1 text-left">
@@ -14,6 +17,13 @@
 	</div>
 	<div class="cell medium-auto grid-x text-right">
 		<div class="cell medium-auto"></div>
+        <?php
+        if (acym_isAdmin() && $data['editor']->editor === 'acyEditor' && !empty($data['campaignID'])) {
+            $convertLink = acym_completeLink('campaigns&task=edit&step=editEmail&campaignId='.intval($data['campaignID']));
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in getConvertLink()
+            echo EditorHelper::getConvertLink($convertLink, 'cell shrink margin-bottom-0 margin-next-1');
+        }
+        ?>
         <?php if (!empty($data['campaignID'])) { ?>
 			<button data-before-action="<?php echo acym_escape($data['before-save']); ?>"
 			        data-task="save"

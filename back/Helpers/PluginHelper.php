@@ -667,6 +667,34 @@ class PluginHelper extends AcymObject
         return false;
     }
 
+    // Builds inline CSS for a content element (title/desc) from per-element style
+    // params carried by the tag: {prefix}_color, _size, _font, _b, _i, _u.
+    private function getElementStyle(object $tag, string $prefix): string
+    {
+        $css = '';
+
+        $color = $tag->{$prefix.'_color'} ?? '';
+        if ($color !== '' && preg_match('/^#[0-9a-fA-F]{3,8}$/', $color)) {
+            $css .= 'color:'.$color.';';
+        }
+
+        $size = isset($tag->{$prefix.'_size'}) ? (int)$tag->{$prefix.'_size'} : 0;
+        if ($size > 0) {
+            $css .= 'font-size:'.$size.'px;';
+        }
+
+        $font = $tag->{$prefix.'_font'} ?? '';
+        if ($font !== '') {
+            $css .= 'font-family:'.html_entity_decode($font, ENT_QUOTES).';';
+        }
+
+        if (!empty($tag->{$prefix.'_b'})) $css .= 'font-weight:bold;';
+        if (!empty($tag->{$prefix.'_i'})) $css .= 'font-style:italic;';
+        if (!empty($tag->{$prefix.'_u'})) $css .= 'text-decoration:underline;';
+
+        return $css === '' ? '' : ' style="'.acym_escape($css).'"';
+    }
+
     /**
      * Returns a formatted version of the passed content
      *
@@ -701,6 +729,9 @@ class PluginHelper extends AcymObject
             $format->tag->format = $invertValues[$format->tag->format];
         }
 
+        $titleStyleAttr = $this->getElementStyle($format->tag, 'title');
+        $descStyleAttr = $this->getElementStyle($format->tag, 'desc');
+
         // Get the image with float left/right or no style
         $image = '';
         if (!empty($format->imagePath)) {
@@ -713,15 +744,21 @@ class PluginHelper extends AcymObject
                 $style = 'right';
             }
 
+            $imgCss = '';
             if (!empty($style)) {
                 $linkStyle = 'style="float:'.$style.';"';
 
                 if ($style === 'left') {
-                    $style = 'style="float:left; margin-right: 7px; margin-bottom: 7px;"';
+                    $imgCss = 'float:left; margin-right: 7px; margin-bottom: 7px;';
                 } else {
-                    $style = 'style="float:right; margin-left: 7px; margin-bottom: 7px;"';
+                    $imgCss = 'float:right; margin-left: 7px; margin-bottom: 7px;';
                 }
             }
+
+            $imgRadius = isset($format->tag->img_radius) ? (int)$format->tag->img_radius : 0;
+            if ($imgRadius > 0) $imgCss .= 'border-radius:'.$imgRadius.'px;';
+
+            $style = $imgCss === '' ? '' : 'style="'.acym_escape($imgCss).'"';
 
             preg_match('#src="([^"]+)"#Uis', $format->imagePath, $matches);
             if (!empty($matches[1])) $format->imagePath = $matches[1];
@@ -768,7 +805,7 @@ class PluginHelper extends AcymObject
         if (!empty($format->title)) {
             if (!empty($format->link) && !empty($format->tag->clickable)) {
                 if (empty($format->tag->type) || $format->tag->type !== 'title') {
-                    $format->title = '<h2 class="acym_title">'.$format->title.'</h2>';
+                    $format->title = '<h2 class="acym_title"'.$titleStyleAttr.'>'.$format->title.'</h2>';
                 }
 
                 $title = '<a';
@@ -779,7 +816,7 @@ class PluginHelper extends AcymObject
                 $format->title = $title;
             } else {
                 if (empty($format->tag->type) || $format->tag->type != 'title') {
-                    $format->title = '<h2 class="acym_title">'.$format->title.'</h2>';
+                    $format->title = '<h2 class="acym_title"'.$titleStyleAttr.'>'.$format->title.'</h2>';
                 }
             }
 
@@ -796,7 +833,7 @@ class PluginHelper extends AcymObject
         $this->wrappedText = $format->description;
 
 
-        $rowText = '<div class="acydescription">';
+        $rowText = '<div class="acydescription"'.$descStyleAttr.'>';
         $endRow = '</div><br />';
         // Display the main content based on the chosen format
         if (in_array($format->tag->format, ['TOP_LEFT', 'TOP_RIGHT', 'TITLE_IMG', 'TITLE_IMG_RIGHT', 'TOP_IMG'])) {
@@ -884,8 +921,57 @@ class PluginHelper extends AcymObject
         return acym_absoluteURL($result);
     }
 
+    /**
+     * Static flag: when true, displayOptions() collects structured data
+     * instead of echoing HTML. Used by the block editor JSON mode.
+     */
+    public static bool $jsonMode = false;
+    public static array $collectedOptions = [];
+    public static array $collectedTabTitles = [];
+    public static array $collectedMessages = [];
+
+    public static function collectMessage(string $message, string $type = 'warning'): void
+    {
+        if (!self::$jsonMode) {
+            return;
+        }
+
+        self::$collectedMessages[] = ['message' => $message, 'type' => $type];
+    }
+
+    public static function collectTabTitle(string $title): void
+    {
+        $index = count(self::$collectedOptions);
+        self::$collectedTabTitles = array_pad(self::$collectedTabTitles, $index, null);
+        self::$collectedTabTitles[$index] = $title;
+    }
+
+    private function filterUnavailableOptions(array $options): array
+    {
+        if ($this->config->get('autologin_urls', 0) == 1) {
+            return $options;
+        }
+
+        $available = [];
+        foreach ($options as $option) {
+            if (($option['type'] ?? '') === 'boolean' && ($option['name'] ?? '') === 'autologin') {
+                continue;
+            }
+            $available[] = $option;
+        }
+
+        return $available;
+    }
+
     public function displayOptions(array $options, string $dynamicIdentifier, string $type = 'individual', $defaultValues = null): void
     {
+        $options = $this->filterUnavailableOptions($options);
+
+        if (self::$jsonMode) {
+            self::$collectedOptions[] = $this->displayOptionsJson($options, $dynamicIdentifier, $type, $defaultValues);
+            return;
+        }
+
         $suffix = preg_replace('#[^a-zA-Z0-9]#U', '_', $dynamicIdentifier);
         $updateFunction = 'updateDynamic'.$suffix;
 
@@ -897,15 +983,6 @@ class PluginHelper extends AcymObject
         foreach ($options as $option) {
             if (isset($defaultValues->{$option['name']})) {
                 $option['default'] = $defaultValues->{$option['name']};
-            }
-
-            // Preserve the early skip: never rendered, no JS collected.
-            if (
-                $option['type'] === 'boolean'
-                && $option['name'] === 'autologin'
-                && $this->config->get('autologin_urls', 0) != 1
-            ) {
-                continue;
             }
 
             $jsOptions[] = $option;
@@ -1481,13 +1558,17 @@ class PluginHelper extends AcymObject
         }
     }
 
-    private function echoLegacyOptionJs(array $option): void
+    /**
+     * The two shapes of the deprecated "js" option an add-on can declare on a `custom` option:
+     * a constant appended to the shortcode, or the value of one of its own inputs.
+     */
+    private function parseLegacyOptionJs(array $option): array
     {
-        if (empty($option['js'])) {
-            return;
-        }
+        $parsed = ['constants' => [], 'dynamic' => [], 'unsupported' => []];
 
-        $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+        if (empty($option['js'])) {
+            return $parsed;
+        }
 
         foreach (explode(';', $option['js']) as $statement) {
             $statement = trim($statement);
@@ -1497,23 +1578,48 @@ class PluginHelper extends AcymObject
 
             // otherinfo += "| key:constant"
             if (preg_match('#^otherinfo\s*\+=\s*"\|\s*([a-zA-Z0-9_-]+):([^"]*)"$#', $statement, $matches)) {
-                echo 'otherinfo += '.json_encode('| '.$matches[1].':'.$matches[2], $jsonFlags).';
-                ';
+                $parsed['constants'][$matches[1]] = $matches[2];
                 continue;
             }
 
             // otherinfo += "| key:" + jQuery('selector').val()
             if (preg_match('#^otherinfo\s*\+=\s*"\|\s*([a-zA-Z0-9_-]+):"\s*\+\s*jQuery\(\s*\'(.*)\'\s*\)\.val\(\)$#', $statement, $matches)) {
-                echo 'otherinfo += '.json_encode('| '.$matches[1].':', $jsonFlags).' + jQuery('.json_encode($matches[2], $jsonFlags).').val();
-                ';
+                $parsed['dynamic'][] = ['key' => $matches[1], 'selector' => $matches[2]];
                 continue;
             }
 
+            $parsed['unsupported'][] = $statement;
+        }
+
+        return $parsed;
+    }
+
+    private function logUnsupportedOptionJs(array $option, array $statements): void
+    {
+        foreach ($statements as $statement) {
             acym_logError(
                 'Unsupported deprecated "js" option declared by an add-on for the option "'.($option['name'] ?? '').'", it was not applied: '.$statement,
                 'plugin'
             );
         }
+    }
+
+    private function echoLegacyOptionJs(array $option): void
+    {
+        $parsed = $this->parseLegacyOptionJs($option);
+        $jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
+
+        foreach ($parsed['constants'] as $key => $value) {
+            echo 'otherinfo += '.json_encode('| '.$key.':'.$value, $jsonFlags).';
+                ';
+        }
+
+        foreach ($parsed['dynamic'] as $statement) {
+            echo 'otherinfo += '.json_encode('| '.$statement['key'].':', $jsonFlags).' + jQuery('.json_encode($statement['selector'], $jsonFlags).').val();
+                ';
+        }
+
+        $this->logUnsupportedOptionJs($option, $parsed['unsupported']);
     }
 
     private function displayDynamicScript(array $jsOptions, string $suffix, string $updateFunction, string $dynamicIdentifier, string $type, $defaultValues): void
@@ -1585,6 +1691,152 @@ class PluginHelper extends AcymObject
         echo acym_escape($updateFunction).'();';
         echo '}';
         echo '</script>';
+    }
+
+    /**
+     * JSON version of displayOptions(): the block editor's React components render the options from it.
+     */
+    public function displayOptionsJson(array $options, string $dynamicIdentifier, string $type = 'individual', $defaultValues = null): array
+    {
+        $fields = [];
+        $fixedParams = [];
+
+        foreach ($options as $option) {
+            if (isset($defaultValues->{$option['name']})) {
+                $option['default'] = $defaultValues->{$option['name']};
+            }
+
+            // A `custom` option has no field of its own: it carries a value computed by the add-on
+            // (the HikaShop vendor id, The Events Calendar renderer version…) that belongs in the shortcode.
+            if ($option['type'] === 'custom') {
+                $parsed = $this->parseLegacyOptionJs($option);
+                $fixedParams = array_merge($fixedParams, $parsed['constants']);
+                $this->logUnsupportedOptionJs($option, $parsed['unsupported']);
+                foreach ($parsed['dynamic'] as $statement) {
+                    acym_logError(
+                        'The "'.($option['name'] ?? '').'" option of an add-on reads one of its own inputs, which the block editor does not render: '
+                        .$statement['selector'],
+                        'plugin'
+                    );
+                }
+                continue;
+            }
+
+            $field = [
+                'name' => $option['name'],
+                'label' => acym_translation($option['title']),
+                'type' => $option['type'],
+                'default' => $option['default'] ?? null,
+                'section' => !empty($option['main']) ? 'main' : ($option['section'] ?? 'ACYM_OTHER_OPTIONS'),
+            ];
+
+            if (!empty($option['tooltip'])) {
+                $field['tooltip'] = acym_translation($option['tooltip']);
+            }
+
+            // A PHP boolean would reach the shortcode as "true", which no add-on reads back
+            if (is_bool($field['default'])) {
+                $field['default'] = $field['default'] ? '1' : '0';
+            }
+
+            if ($option['type'] === 'checkbox' && !empty($option['options'])) {
+                $field['options'] = [];
+                $separator = empty($option['separator']) ? ',' : $option['separator'];
+                $stored = empty($option['default']) ? null : explode($separator, $option['default']);
+                foreach ($option['options'] as $value => $title) {
+                    // Numeric array keys reach JSON as numbers, and the editor compares values as strings
+                    $value = (string)$value;
+                    $field['options'][] = [
+                        'value' => $value,
+                        'label' => acym_translation($title[0]),
+                        'checked' => $stored === null ? !empty($title[1]) : in_array($value, $stored),
+                        'isImage' => in_array($title[0], ['ACYM_IMAGE', 'ACYM_IMAGE_HTML_TAG'], true),
+                    ];
+                }
+                $checked = [];
+                foreach ($field['options'] as $oneOption) {
+                    if ($oneOption['checked']) {
+                        $checked[] = $oneOption['value'];
+                    }
+                }
+                $field['default'] = implode($separator, $checked);
+                if (!empty($option['separator'])) {
+                    $field['separator'] = $option['separator'];
+                }
+                if ($option['title'] === 'ACYM_DISPLAY' && (!isset($option['format']) || $option['format'])) {
+                    $field['hasFormat'] = true;
+                    $field['formatDefault'] = !empty($defaultValues->format) ? $defaultValues->format : 'TOP_LEFT';
+                    $field['formats'] = ['TOP_LEFT', 'TOP_RIGHT', 'TITLE_IMG', 'TITLE_IMG_RIGHT', 'CENTER_IMG', 'TOP_IMG', 'COL_LEFT', 'COL_RIGHT'];
+                }
+            } elseif (in_array($option['type'], ['radio', 'select', 'multiselect']) && !empty($option['options'])) {
+                $field['options'] = [];
+                foreach ($option['options'] as $value => $title) {
+                    if (is_object($title)) {
+                        $field['options'][] = ['value' => (string)$title->value, 'label' => acym_translation($title->text)];
+                    } else {
+                        $field['options'][] = ['value' => (string)$value, 'label' => acym_translation($title)];
+                    }
+                }
+                if ($option['type'] !== 'multiselect' && $option['name'] !== 'order') {
+                    $values = array_column($field['options'], 'value');
+                    if ($field['default'] === null || !in_array((string)$field['default'], $values, true)) {
+                        $field['default'] = $values[0];
+                    }
+                }
+
+                if ($option['name'] === 'order') {
+                    $field['defaultdir'] = empty($option['defaultdir']) ? 'desc' : $option['defaultdir'];
+                    $column = (string)($field['default'] ?? '');
+                    if ($column === '' && !empty($field['options'])) {
+                        $column = (string)$field['options'][0]['value'];
+                    }
+                    if ($column !== '' && strpos($column, ',') === false) {
+                        $column .= ','.$field['defaultdir'];
+                    }
+                    $field['default'] = $column;
+                }
+            } elseif ($option['type'] === 'pictures') {
+                $field['default'] = $option['default'] ?? 'resized';
+                if (isset($defaultValues->pict)) $field['default'] = $defaultValues->pict;
+                $field['maxwidth'] = $defaultValues->maxwidth ?? 150;
+                $field['maxheight'] = $defaultValues->maxheight ?? 150;
+                if (!empty($option['caption'])) {
+                    $field['caption'] = true;
+                    $field['captionDefault'] = $defaultValues->caption ?? '0';
+                }
+            } elseif ($option['type'] === 'text') {
+                if (!empty($option['placeholder'])) $field['placeholder'] = $option['placeholder'];
+            } elseif ($option['type'] === 'number') {
+                if (isset($option['min'])) $field['min'] = $option['min'];
+                if (isset($option['max'])) $field['max'] = $option['max'];
+            } elseif ($option['type'] === 'language') {
+                $field['options'] = [['value' => 'any', 'label' => acym_translation('ACYM_ANY')]];
+                $languages = acym_getLanguages(true);
+                foreach ($languages as $language) {
+                    $field['options'][] = ['value' => $language->language, 'label' => $language->name];
+                }
+                if (empty($field['default'])) {
+                    $field['default'] = acym_getVar('string', 'language');
+                    if (acym_isMultilingual() && (empty($field['default']) || $field['default'] === 'main')) {
+                        $field['default'] = $this->config->get('multilingual_default');
+                    }
+                }
+            } elseif ($option['type'] === 'intextfield') {
+                $field['text'] = acym_translation($option['text']);
+                $field['isNumber'] = !empty($option['isNumber']);
+            } elseif ($option['type'] === 'date') {
+                $field['relativeDate'] = empty($option['relativeDate']) ? '-' : $option['relativeDate'];
+            }
+
+            $fields[] = $field;
+        }
+
+        return [
+            'pluginId' => $dynamicIdentifier,
+            'type' => $type,
+            'fields' => $fields,
+            'fixedParams' => (object)$fixedParams,
+        ];
     }
 
     /**

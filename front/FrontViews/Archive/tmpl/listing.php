@@ -15,10 +15,10 @@
 			<div id="acym__front__archive__search" class="grid-x">
                 <?php
                 if (!empty($data['paramsCMS']['widget_id'])) {
-                    echo '<input type="text" name="acym_search['.acym_escape($data['paramsCMS']['widget_id']).']" value="'.acym_escape($data['search']).'">';
+                    echo '<input type="text" name="acym_search['.acym_escape($data['paramsCMS']['widget_id']).']" value="'.acym_escape(acym_escapeShortcodes($data['search'])).'">';
                 } else {
                     ?>
-					<input type="text" name="acym_search" value="<?php echo acym_escape($data['search']); ?>">
+					<input type="text" name="acym_search" value="<?php echo acym_escape(acym_escapeShortcodes($data['search'])); ?>">
                 <?php }
                 $disableSearch = '';
                 if (isset($data['disableButtons']) && $data['disableButtons']) {

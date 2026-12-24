@@ -23,6 +23,12 @@
             display: none;
         }
 
+        // The label is longer than a card is wide: let it wrap instead of spilling out of the button
+        .acym__listing__block__convert {
+            white-space: normal;
+            width: 100%;
+        }
+
         .acym__listing__block__select {
             position: absolute;
             left: 15px;

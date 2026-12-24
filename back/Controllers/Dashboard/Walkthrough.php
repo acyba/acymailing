@@ -265,9 +265,15 @@ trait Walkthrough
         $editorHelper->autoSave = '';
         $editorHelper->settings = $mail->settings;
         $editorHelper->stylesheet = $mail->stylesheet ?? '';
-        $editorHelper->editor = 'acyEditor';
+        $editorHelper->editor = EditorHelper::getDefaultEditor();
         $editorHelper->mailId = $mail->id;
         $editorHelper->walkThrough = true;
+        // The block editor reads its document from the mail's mail_settings
+        $editorHelper->data = ['mail' => $mail];
+
+        $this->loadScripts['step_editor'] = $editorHelper->isBlocksMode()
+            ? ['editor-blocks', 'dtextPicker']
+            : ['editor-wysid'];
 
         $data = [
             'mail' => $mail,

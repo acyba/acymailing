@@ -11,6 +11,7 @@
 			       class="cell auto acy_required_field"
 			       value="<?php echo acym_escape($data['mailInformation']->subject ?? ''); ?>"
 			       required>
+            <?php if ($data['editor']->hasDtextPicker()) acym_dtextFieldButton('#acym_subject_field'); ?>
 		</div>
 	</label>
 </div>
@@ -20,6 +21,9 @@
         echo acym_escapeHtml(acym_translation('ACYM_EMAIL_PREHEADER'));
         acym_info(['textShownInTooltip' => 'ACYM_EMAIL_PREHEADER_DESC']);
         ?>
-		<input id="acym_preheader_field" name="mail[preheader]" type="text" maxlength="255" value="<?php echo acym_escape($data['mailInformation']->preheader ?? ''); ?>">
+		<div class="margin-bottom-0 grid-x">
+			<input class="cell auto" id="acym_preheader_field" name="mail[preheader]" type="text" maxlength="255" value="<?php echo acym_escape($data['mailInformation']->preheader ?? ''); ?>">
+            <?php if ($data['editor']->hasDtextPicker()) acym_dtextFieldButton('#acym_preheader_field'); ?>
+		</div>
 	</label>
 </div>

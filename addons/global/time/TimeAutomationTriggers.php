@@ -343,6 +343,11 @@ trait TimeAutomationTriggers
 
             // The next execution date is in the future
             if ($execution > $time) {
+                // Sending now from a next execution date set before this month's occurrence (edited by hand, trigger changed): don't send again this month
+                $otherTimeTrigger = !empty($triggers['asap']) || !empty($triggers['day']) || !empty($triggers['weeks_on']) || !empty($triggers['every']);
+                if ($execute && !$otherTimeTrigger && acym_date($execution, 'Y-m', true, false) === acym_date($time, 'Y-m', true, false)) {
+                    $execution = acym_getTime($triggers['on_day_month']['number'].' '.$triggers['on_day_month']['day'].' of next month '.$hour.':'.$minutes);
+                }
                 $nextExecutionDate[] = $execution;
             } else {
                 // The next execution is today and is passed

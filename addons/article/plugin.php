@@ -9,6 +9,7 @@ class plgAcymArticle extends AcymPlugin
 {
     private bool $groupedByCategory = false;
     private int $currentCategory = 0;
+    private array $insertedIds = [];
 
     public function __construct()
     {
@@ -268,6 +269,12 @@ class plgAcymArticle extends AcymPlugin
                 'default' => false,
             ],
             [
+                'title' => 'ACYM_EXCLUDE_ALREADY_INSERTED',
+                'type' => 'boolean',
+                'name' => 'exclude_inserted',
+                'default' => false,
+            ],
+            [
                 'title' => 'ACYM_ORDER_BY',
                 'type' => 'select',
                 'name' => 'order',
@@ -383,6 +390,7 @@ class plgAcymArticle extends AcymPlugin
         $tags = array_merge($tags, $this->pluginHelper->extractTags($email, $this->name.'_tags'));
 
         $this->tags = [];
+        $this->insertedIds = [];
         $time = time();
 
         if (empty($tags)) return $this->generateCampaignResult;
@@ -419,6 +427,11 @@ class plgAcymArticle extends AcymPlugin
                 $where[] = 'element.featured = 1';
             }
 
+            // Blocks are processed in their order in the email, so this skips the articles of the blocks above
+            if (!empty($parameter->exclude_inserted) && !empty($this->insertedIds)) {
+                $where[] = 'element.id NOT IN ('.implode(',', $this->insertedIds).')';
+            }
+
             if (!empty($parameter->onlynew)) {
                 $parameter->datefilter = 'onlynew';
             }
@@ -453,6 +466,13 @@ class plgAcymArticle extends AcymPlugin
         }
 
         return $this->generateCampaignResult;
+    }
+
+    protected function formatIndividualTags(array $elements, object $parameter): string
+    {
+        $this->insertedIds = array_merge($this->insertedIds, array_map('intval', $elements));
+
+        return parent::formatIndividualTags($elements, $parameter);
     }
 
     protected function handleOrderBy(string &$query, object $parameter, ?string $table = null): void

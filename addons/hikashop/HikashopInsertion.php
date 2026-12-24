@@ -1,5 +1,6 @@
 <?php
 
+use AcyMailing\Helpers\PluginHelper;
 use AcyMailing\Helpers\TabHelper;
 use AcyMailing\Classes\FollowupClass;
 use AcyMailing\Classes\MailClass;
@@ -397,7 +398,13 @@ trait HikashopInsertion
                 'class' => 'acym_plugin__larger_text_field',
                 'large' => true,
             ],
-            [
+            // Two controls in one custom option: declared apart they survive the JSON mode
+            !empty(PluginHelper::$jsonMode) ? [
+                'title' => 'DISCOUNT_FLAT_AMOUNT',
+                'type' => 'number',
+                'name' => 'flat',
+                'default' => $flatValue,
+            ] : [
                 'title' => 'DISCOUNT_FLAT_AMOUNT',
                 'type' => 'custom',
                 'name' => 'flat',
@@ -477,6 +484,16 @@ trait HikashopInsertion
                 'default' => '0',
             ],
         ];
+
+        if (!empty(PluginHelper::$jsonMode)) {
+            $couponOptions[] = [
+                'title' => 'ACYM_CURRENCY_COLUMN_STAT',
+                'type' => 'select',
+                'name' => 'currency',
+                'options' => $currencies,
+                'default' => $flatCurrency,
+            ];
+        }
 
         $this->pluginHelper->displayOptions($couponOptions, $identifier, 'simple', $this->defaultValues);
 

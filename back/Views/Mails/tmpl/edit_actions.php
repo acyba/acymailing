@@ -1,10 +1,29 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View file, its variables are local to the include scope, not true globals.
 // context verification
+
+use AcyMailing\Helpers\EditorHelper;
+
 $cancelUrl = empty($data['return']) ? '' : $data['return'];
 acym_cancelButton('ACYM_CANCEL', $cancelUrl);
 
-if (acym_isAdmin() && $data['mail']->editor != 'acyEditor') {
+if (
+    acym_isAdmin()
+    && acym_isAllowed('mails')
+    && $data['mail']->editor === 'acyEditor'
+    && !empty($data['mail']->id)
+    && $data['mail']->type !== $data['mailClass']::TYPE_TEMPLATE
+) {
+    $convertLink = acym_completeLink(
+        'mails&task=edit&id='.intval($data['mail']->id).'&type='.(empty($data['isAutomationAdmin']) ? $data['mail']->type : 'automation_admin')
+        .(empty($data['followup_id']) ? '' : '&followup_id='.intval($data['followup_id']))
+        .(empty($data['return']) ? '' : '&return='.urlencode(base64_encode($data['return'])))
+    );
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in getConvertLink()
+    echo EditorHelper::getConvertLink($convertLink, 'cell shrink margin-bottom-0');
+}
+
+if (acym_isAdmin() && $data['mail']->editor !== 'acyEditor') {
     ?>
 	<button type="submit"
 	        data-task="test"

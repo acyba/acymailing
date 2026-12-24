@@ -76,6 +76,11 @@ trait SubscriptionInsertion
                 let lists = jQuery('#acym__popup__subscription__listids');
 
                 if ('subscribe' === selectedSubscriptionDText) {
+                    // Without a list the replacement returns an error message instead of a link, leave nothing to insert
+                    if (!lists.html()) {
+                        setTag('', jQuery('#tr_subscribe'));
+                        return;
+                    }
                     tag += '|lists:' + lists.html();
                 }
 
@@ -686,6 +691,13 @@ trait SubscriptionInsertion
                 .'&mail_id='.$mailId
                 .$lang
             );
+
+            // Without this, an email whose only unsubscribe link is a direct one gets no List-Unsubscribe header.
+            // A plain {unsubscribe} still wins, it is set unconditionally below.
+            if (empty($this->unsubscribeLink[$email->id])) {
+                $this->unsubscribeLink[$email->id] = $myLink;
+            }
+
             if (!empty($parameters->redirect)) {
                 $myLink .= '&redirectunsub='.urlencode($parameters->redirect);
             }

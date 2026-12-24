@@ -19,6 +19,8 @@ class UpdateHelper extends AcymObject
     use Update\Patchv11;
 
     const FIRST_EMAIL_NAME_KEY = 'ACYM_FIRST_EMAIL_NAME';
+    // Stands for the upload folder URL in the shipped Block Editor document of the first email
+    const FIRST_EMAIL_UPLOAD_PLACEHOLDER = 'acym_first_email_upload/';
     const BOUNCE_VERSION = 9;
 
     private string $level = '{__LEVEL__}';

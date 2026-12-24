@@ -26,6 +26,10 @@ class TabHelper extends AcymObject
             $this->endTab();
         }
 
+        if (PluginHelper::$jsonMode) {
+            PluginHelper::collectTabTitle($title);
+        }
+
         $this->opened = true;
         $this->identifier = preg_replace('#[^a-z0-9]#is', '_', strtolower($title));
 

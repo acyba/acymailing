@@ -2,7 +2,7 @@
 Contributors: acyba
 Tags: newsletter, automation, automatic newsletter, export
 Tested up to: 7.2
-Stable tag: 4.9
+Stable tag: 5.0
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 

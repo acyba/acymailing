@@ -17,7 +17,7 @@ class DtextType extends AcymObject
         }
 
         $data = [
-            'plugins' => $this->getIntegrations(),
+            'plugins' => $this->getIntegrations(acym_getVar('int', 'mail_id', 0)),
             'options' => $options,
             'tabHelper' => new TabHelper(),
         ];
@@ -38,9 +38,9 @@ class DtextType extends AcymObject
         include acym_getPartial('dtext', 'button');
     }
 
-    private function getIntegrations(): array
+    private function getIntegrations(int $mailId): array
     {
-        $integrations = acym_trigger('dynamicText', [null]);
+        $integrations = acym_trigger('dynamicText', [$mailId]);
         usort(
             $integrations,
             function ($a, $b) {

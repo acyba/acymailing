@@ -343,6 +343,7 @@ trait Listing
         $this->handleConnectionPasswords($formData);
         $this->handleSendmailPath($formData);
         $this->handleTrustedSiteUrl($formData);
+        $this->handleSocialNames($formData);
 
         acym_trigger('onBeforeSaveConfigFields', [&$formData]);
         $this->removeAdminOnlySettings($formData);
@@ -474,6 +475,23 @@ trait Listing
                 acym_enqueueMessage(acym_translation('ACYM_PASSWORD_CLEARED_CONNECTION_CHANGED'), 'warning');
             }
         }
+    }
+
+    // saveConfig() would implode the array and lose the networks: the names are stored as JSON
+    private function handleSocialNames(array &$formData): void
+    {
+        if (!isset($formData['social_names']) || !is_array($formData['social_names'])) {
+            return;
+        }
+
+        $names = [];
+        foreach ($formData['social_names'] as $social => $name) {
+            $name = trim(strip_tags((string)$name));
+            if (in_array($social, acym_getSocialMedias()) && $name !== '') {
+                $names[$social] = mb_substr($name, 0, 50);
+            }
+        }
+        $formData['social_names'] = json_encode($names);
     }
 
     private function handleReplyTo(array &$formData): void

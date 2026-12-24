@@ -185,6 +185,46 @@
 				       class="cell medium-auto" />
 			</label>
 		</div>
+		<div class="cell margin-top-2">
+			<span class="acym__title acym__title__secondary"><?php echo acym_escapeHtml(acym_translation('ACYM_CUSTOM_SOCIAL_ICONS'));
+                acym_info(['textShownInTooltip' => 'ACYM_CUSTOM_SOCIAL_ICONS_DESC']); ?></span>
+		</div>
+		<div class="cell grid-x grid-margin-x acym__config__social-icons">
+            <?php
+            $socialIcons = json_decode($this->config->get('social_icons', '{}'), true) ?: [];
+            // Twitter became X, the block editor only offers X. The old key stays in the configuration for
+            // WYSID and the emails that already use it, it is only no longer shown here.
+            unset($socialIcons['twitter']);
+            // A name per network, for an icon replaced by another network's. Empty keeps the default name.
+            $socialNames = json_decode($this->config->get('social_names', '{}'), true) ?: [];
+            $defaultSocialNames = [
+                'facebook' => 'Facebook',
+                'x' => 'X',
+                'instagram' => 'Instagram',
+                'linkedin' => 'LinkedIn',
+                'pinterest' => 'Pinterest',
+                'vimeo' => 'Vimeo',
+                'wordpress' => 'WordPress',
+                'youtube' => 'YouTube',
+                'telegram' => 'Telegram',
+            ];
+            foreach ($socialIcons as $social => $iconUrl) { ?>
+				<label class="cell medium-6 xlarge-4 grid-x acym_vcenter margin-bottom-1 acym__config__social-icons__one">
+					<img class="cell shrink margin-right-1" src="<?php echo acym_escapeUrl($iconUrl); ?>" alt="<?php echo acym_escape($social); ?>" width="24" height="24">
+					<input type="file"
+					       class="cell auto"
+					       accept="image/png, image/jpeg"
+					       data-social="<?php echo acym_escape($social); ?>" />
+					<input type="text"
+					       class="cell margin-top-1"
+					       name="config[social_names][<?php echo acym_escape($social); ?>]"
+					       value="<?php echo acym_escape($socialNames[$social] ?? ''); ?>"
+					       placeholder="<?php echo acym_escape($defaultSocialNames[$social] ?? ucfirst($social)); ?>"
+					       aria-label="<?php echo acym_escape(acym_translation('ACYM_NAME')); ?>"
+					       maxlength="50" />
+				</label>
+            <?php } ?>
+		</div>
 	</div>
 </div>
 

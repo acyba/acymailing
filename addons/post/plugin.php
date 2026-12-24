@@ -1,6 +1,7 @@
 <?php
 
 use AcyMailing\Core\AcymPlugin;
+use AcyMailing\Helpers\PluginHelper;
 use AcyMailing\Helpers\TabHelper;
 
 class plgAcymPost extends AcymPlugin
@@ -247,6 +248,8 @@ class plgAcymPost extends AcymPlugin
 
         $displayOptions = array_merge($displayOptions, $catOptions);
 
+        // collectMessage() only exists from AcyMailing 11.3.1, the add-on can run on older versions
+        if (!empty(PluginHelper::$jsonMode)) PluginHelper::collectMessage(acym_translation('ACYM_SPECIAL_CONTENT_WARNING'));
         ob_start();
         acym_display(acym_translation('ACYM_SPECIAL_CONTENT_WARNING'), 'warning', false);
         $warningMessage = ob_get_clean();

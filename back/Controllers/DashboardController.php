@@ -19,7 +19,6 @@ class DashboardController extends AcymController
 
         $this->loadScripts = [
             'features' => ['vue-applications' => ['splashscreen']],
-            'step_editor' => ['editor-wysid'],
         ];
     }
 

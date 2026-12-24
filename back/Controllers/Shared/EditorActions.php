@@ -19,11 +19,23 @@ trait EditorActions
         $mail->id = acym_getVar('int', 'mailId', 0);
         $mail->autosave = acym_filterEmailHtml((string)base64_decode(acym_getVar('string', 'autoSave', '', 'REQUEST', ACYM_ALLOWRAW)));
 
-        if (empty($mail->id) || !$mailClass->hasUserAccess($mail->id, true) || !$mailClass->autoSave($mail, $language)) {
-            acym_sendAjaxResponse('', [], false);
-        } else {
-            acym_sendAjaxResponse();
+        if (empty($mail->id)) {
+            acym_sendAjaxResponse(acym_translation('ACYM_EMAIL_NOT_FOUND'), [], false);
         }
+
+        if (!$mailClass->hasUserAccess($mail->id, true)) {
+            acym_sendAjaxResponse(acym_translation('ACYM_ACCESS_DENIED').' #'.$mail->id, [], false);
+        }
+
+        if (!$mailClass->autoSave($mail, $language)) {
+            acym_sendAjaxResponse(
+                empty($mailClass->errors) ? acym_translation('ACYM_ERROR_SAVING') : implode(' ', $mailClass->errors),
+                [],
+                false
+            );
+        }
+
+        acym_sendAjaxResponse();
     }
 
     public function ajaxCheckVideoUrl(): void

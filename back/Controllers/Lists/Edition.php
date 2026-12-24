@@ -273,7 +273,7 @@ trait Edition
 
             if (empty($data['listInformation']->{$full.'_id'})) {
                 $data['tmpls'][$short.'TmplUrl'] = acym_completeLink(
-                    'mails&task=edit&step=editEmail&type='.$full.'&type_editor=acyEditor&list_id='.$data['listInformation']->id.'&return='.urlencode(
+                    'mails&task=edit&step=editEmail&type='.$full.'&list_id='.$data['listInformation']->id.'&return='.urlencode(
                         base64_encode($returnLink)
                     ).$startFrom
                 );
@@ -281,7 +281,7 @@ trait Edition
                 $data['tmpls'][$short.'TmplUrl'] = acym_completeLink(
                     'mails&task=edit&id='.$data['listInformation']->{$full.'_id'}.'&type='.$full.'&list_id='.$data['listInformation']->id.'&return='.urlencode(
                         base64_encode($returnLink)
-                    ).$startFrom
+                    )
                 );
             }
 

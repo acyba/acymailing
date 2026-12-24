@@ -14,6 +14,10 @@ use AcyMailing\Types\UploadFileType;
 
 trait Edition
 {
+    // Database/validation errors from the last store() call: store() only enqueues them for non-AJAX saves,
+    // but the Block Editor always saves over AJAX — without this the user only sees ACYM_ERROR_SAVING.
+    public array $mailSaveErrors = [];
+
     public function edit(): void
     {
         if (!acym_isAdmin()) {
@@ -43,6 +47,12 @@ trait Edition
         $type = acym_getVar('string', 'type', '');
         $fromId = acym_getVar('int', 'from');
         $listIds = acym_getVar('int', 'list_id', []);
+
+        if (empty($tempId) && empty($fromId) && empty($notification) && !in_array($typeEditor, ['acyEditor', 'BlocksEditor', 'html'], true)) {
+            $this->chooseEditor();
+
+            return;
+        }
 
         if (in_array($type, [MailClass::TYPE_WELCOME, MailClass::TYPE_UNSUBSCRIBE])) {
             array_pop($this->breadcrumb);
@@ -88,7 +98,11 @@ trait Edition
                 $mail->tags = [];
                 $mail->type = $type;
                 $mail->body = '';
-                $mail->editor = in_array($type, [MailClass::TYPE_AUTOMATION, MailClass::TYPE_FOLLOWUP, MailClass::TYPE_SCENARIO]) ? 'acyEditor' : $typeEditor;
+                // Automation, follow-up and scenario mails have no HTML editor; a link that does not choose gets the configured editor
+                $allowedEditors = in_array($type, [MailClass::TYPE_AUTOMATION, MailClass::TYPE_FOLLOWUP, MailClass::TYPE_SCENARIO])
+                    ? ['acyEditor', 'BlocksEditor']
+                    : ['acyEditor', 'BlocksEditor', 'html'];
+                $mail->editor = in_array($typeEditor, $allowedEditors, true) ? $typeEditor : EditorHelper::getDefaultEditor();
                 $mail->headers = '';
                 $mail->thumbnail = null;
                 $mail->links_language = '';
@@ -104,8 +118,9 @@ trait Edition
                 $mail->reply_to_email = $fromMail->reply_to_email;
                 $mail->reply_to_name = $fromMail->reply_to_name;
                 if (0 == $mail->drag_editor) {
-                    $mail->editor = 'html';
+                    $mail->editor = EditorHelper::isBlockEditorMail($mail) ? 'BlocksEditor' : 'html';
                 } else {
+                    // A drag and drop template opens in its own editor, the conversion link asks for the block editor
                     $mail->editor = !empty($typeEditor) ? $typeEditor : 'acyEditor';
                 }
             }
@@ -160,7 +175,11 @@ trait Edition
 
             if (!empty($followupId)) $followupClass->getDelaySettingToMail($mail, $followupId);
 
-            $mail->editor = $mail->drag_editor == 0 ? 'html' : 'acyEditor';
+            if ($mail->drag_editor == 0) {
+                $mail->editor = EditorHelper::isBlockEditorMail($mail) ? 'BlocksEditor' : 'html';
+            } else {
+                $mail->editor = 'acyEditor';
+            }
             if (!empty($typeEditor)) $mail->editor = $typeEditor;
 
             if (empty($notification)) {
@@ -296,6 +315,18 @@ trait Edition
         parent::display($data);
     }
 
+    private function chooseEditor(): void
+    {
+        acym_setVar('layout', 'edit');
+
+        parent::display(
+            [
+                'editorChoiceLink' => acym_cleanUrl(acym_currentURL(), ['type_editor']),
+                'menuClass' => $this->menuClass,
+            ]
+        );
+    }
+
     private function prepareMailMultilingual(array &$data): void
     {
         $mail = $data['mail'];
@@ -346,12 +377,16 @@ trait Edition
                 $data['editor']->data['languages'][$i]->autosave = empty($translations[$oneLangCode]->autosave) ? '' : $translations[$oneLangCode]->autosave;
                 $data['editor']->data['languages'][$i]->settings = empty($translations[$oneLangCode]->settings) ? '' : $translations[$oneLangCode]->settings;
                 $data['editor']->data['languages'][$i]->stylesheet = empty($translations[$oneLangCode]->stylesheet) ? '' : $translations[$oneLangCode]->stylesheet;
+                $data['editor']->data['languages'][$i]->content_json = empty($translations[$oneLangCode])
+                    ? ''
+                    : EditorHelper::getBlocksJson($translations[$oneLangCode]);
             }
-            $data['editor']->data['editor'] = new \stdClass();
-            $data['editor']->data['editor']->editor = 'acyEditor';
         }
 
-        if ($data['editor']->isDragAndDrop()) {
+        if ($data['editor']->isBlocksMode()) {
+            $this->loadScripts['edit'][] = 'editor-blocks';
+            $this->loadScripts['edit'][] = 'dtextPicker';
+        } elseif ($data['editor']->isDragAndDrop()) {
             $this->loadScripts['edit'][] = 'editor-wysid';
             $this->loadScripts['edit']['vue-applications'] = ['custom_view'];
         } else {
@@ -382,6 +417,8 @@ trait Edition
         if (!empty($return) && strpos($return, 'automation') !== false) {
             $fromAutomation = true;
         }
+        // Reopened after the save: a blocks mail posts its document, a drag and drop one does not
+        $savedEditor = acym_getVar('string', 'editor_content_json', '', 'REQUEST', ACYM_ALLOWRAW) === '' ? 'acyEditor' : 'BlocksEditor';
 
         $mail = new \stdClass();
         foreach ($formData as $name => $data) {
@@ -430,7 +467,7 @@ trait Edition
         if ($fromAutomation) {
             acym_setVar('from', $mail->id);
             acym_setVar('type', MailClass::TYPE_AUTOMATION);
-            acym_setVar('type_editor', 'acyEditor');
+            acym_setVar('type_editor', $savedEditor);
         }
 
         if (empty($mail->subject) && !empty($mail->type) && $mail->type !== MailClass::TYPE_TEMPLATE) {
@@ -486,6 +523,15 @@ trait Edition
         }
 
         $mailSettings->mainColors = acym_getVar('string', $inputNameColors, '', 'REQUEST', ACYM_ALLOWRAW);
+
+        // mail.settings is shared storage (the Block Editor writes its global styles there), so it must survive.
+        // mail.stylesheet is WYSID-only CSS the Block Editor bakes into the body: keeping it would apply the rules twice.
+        $blocksJson = acym_filterBlocksJson(acym_getVar('string', 'editor_content_json', '', 'REQUEST', ACYM_ALLOWRAW));
+        if (!empty($blocksJson)) {
+            $mailSettings->blocksJson = $blocksJson;
+            $mail->stylesheet = '';
+        }
+
         $mail->mail_settings = json_encode($mailSettings);
 
         // Use the thumbnail of the source mail if not modified
@@ -513,6 +559,10 @@ trait Edition
                 $mail->preheader = $versions['main']['preview'];
                 $mail->settings = $versions['main']['settings'];
                 $mail->stylesheet = $versions['main']['stylesheet'];
+                // editor_content_json is the open version's document: the main mail takes its own stored copy, like its body
+                if (!empty($blocksJson)) {
+                    $mail->mail_settings = EditorHelper::getVersionMailSettings($mail->mail_settings, $versions['main']['content_json'] ?? '');
+                }
 
                 $mailID = $mailClass->save($mail);
             } else {
@@ -528,6 +578,7 @@ trait Edition
             }
 
             if (!empty($mailClass->errors)) {
+                $this->mailSaveErrors = $mailClass->errors;
                 if (!$ajax) acym_enqueueMessage($mailClass->errors, 'error');
             }
 
@@ -559,13 +610,14 @@ trait Edition
 
         if ($fromAutomation) {
             acym_setVar('type', MailClass::TYPE_AUTOMATION);
-            acym_setVar('type_editor', 'acyEditor');
+            acym_setVar('type_editor', $savedEditor);
         } else {
             acym_setVar('mailID', $mailID);
         }
 
         if (!empty($versions) && in_array($versionType, ['multilingual', 'abtest']) && $saveAsTmpl !== 1) {
             $abTestSendingParams = [];
+            $mainMailSettings = $mail->mail_settings;
 
             unset($versions['main']);
             foreach ($versions as $code => $version) {
@@ -596,6 +648,10 @@ trait Edition
                 $mail->parent_id = $mailID;
                 $mail->settings = $version['settings'];
                 $mail->stylesheet = $version['stylesheet'];
+                if (!empty($blocksJson)) {
+                    $mail->mail_settings = EditorHelper::getVersionMailSettings($mainMailSettings, $version['content_json'] ?? '');
+                    $mail->stylesheet = '';
+                }
 
                 if ($versionType === 'multilingual') {
                     $mail->links_language = $code;
@@ -818,11 +874,7 @@ trait Edition
                 $return .= '</a>';
             }
 
-            if ($oneTemplate->drag_editor) {
-                $return .= '<div class="acym__templates__choose__ribbon acyeditor">'.acym_escapeHtml(acym_translation('ACYM_DD_EDITOR')).'</div>';
-            } else {
-                $return .= '<div class="acym__templates__choose__ribbon htmleditor">'.acym_escapeHtml(acym_translation('ACYM_HTML_EDITOR')).'</div>';
-            }
+            $return .= EditorHelper::getEditorBadge($oneTemplate);
 
             if (mb_strlen($oneTemplate->name) > 55) {
                 $oneTemplate->name = mb_substr($oneTemplate->name, 0, 50).'...';
@@ -850,12 +902,17 @@ trait Edition
 
     public function saveAjax(): void
     {
+        $this->mailSaveErrors = [];
         $mailId = $this->store(true);
 
         if (!empty($mailId)) {
             acym_sendAjaxResponse('', ['result' => $mailId]);
         } else {
-            acym_sendAjaxResponse(acym_translation('ACYM_ERROR_SAVING'), [], false);
+            $message = acym_translation('ACYM_ERROR_SAVING');
+            if (!empty($this->mailSaveErrors)) {
+                $message .= ' — '.implode(' / ', $this->mailSaveErrors);
+            }
+            acym_sendAjaxResponse($message, [], false);
         }
     }
 

@@ -1,6 +1,10 @@
 <?php
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View file, its variables are local to the include scope, not true globals.
 // context verification
+
+use AcyMailing\Classes\MailClass;
+use AcyMailing\Helpers\EditorHelper;
+
 if (empty($data['allMails'])) { ?>
 	<h1 class="cell acym__listing__empty__search__title text-center"><?php echo acym_escapeHtml(acym_translation('ACYM_NO_RESULTS_FOUND')); ?></h1>
 <?php } else { ?>
@@ -39,7 +43,11 @@ if (empty($data['allMails'])) { ?>
 			<div class="cell grid-x acym__templates__oneTpl acym__listing__block text-center" data-acy-elementid="<?php echo acym_escape($oneTemplate->id); ?>">
 				<a href="<?php echo acym_escapeUrl(acym_completeLink('mails&task=edit&id='.acym_escape($oneTemplate->id))); ?>" class="cell grid-x text-center">
 					<div class="cell acym__templates__pic">
-                        <?php echo '<img src="'.acym_escapeUrl(acym_getMailThumbnail($oneTemplate->thumbnail)).'" alt="'.acym_escape($oneTemplate->name).'"/>'; ?>
+                        <?php
+                        echo '<img src="'.acym_escapeUrl(acym_getMailThumbnail($oneTemplate->thumbnail)).'" alt="'.acym_escape($oneTemplate->name).'"/>';
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in getEditorBadge()
+                        echo EditorHelper::getEditorBadge($oneTemplate);
+                        ?>
 					</div>
 				</a>
 				<a href="<?php echo acym_escapeUrl(acym_completeLink('mails&task=edit&id='.acym_escape($oneTemplate->id))); ?>" class="cell grid-x text-center">
@@ -55,6 +63,23 @@ if (empty($data['allMails'])) { ?>
 				<button type="button" data-task="export" data-template="<?php echo intval($oneTemplate->id); ?>" class="text-center cell button acym__listing__block__export">
                     <?php echo acym_escapeHtml(acym_translation('ACYM_DOWNLOAD')); ?> <i class="acymicon-download"></i>
 				</button>
+
+                <?php
+                // The link opens a new unsaved mail seeded from this one (`from=`), the template itself is never modified.
+                $isWysidTemplate = EditorHelper::getEditorType($oneTemplate) === 'acyEditor';
+                if ($isWysidTemplate) {
+                    $convertUrl = 'mails&task=edit&step=editEmail&from='.intval($oneTemplate->id)
+                                  .'&type='.MailClass::TYPE_TEMPLATE
+                                  .'&type_editor=BlocksEditor&'.acym_getFormToken();
+                    ?>
+					<a class="text-center cell button button-secondary acym__listing__block__convert"
+					   href="<?php echo acym_escapeUrl(acym_completeLink($convertUrl, false, false, true)); ?>">
+						<i class="acymicon-autorenew"></i>
+                        <?php echo acym_escapeHtml(acym_translation('ACYM_CONVERT_TO_BLOCK_EDITOR')); ?>
+					</a>
+                    <?php
+                }
+                ?>
 
 				<div class="acym__listing__block__select">
 					<input id="checkbox_<?php echo acym_escape($oneTemplate->id); ?>"
